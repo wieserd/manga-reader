@@ -133,9 +133,16 @@ MangaBar/
 
 ---
 
-## License & Attribution
+## MangaDex Policy Compliance & Attribution
 
-This project is licensed under the [MIT License](LICENSE).
+MangaBar strictly adheres to [MangaDex's Acceptable Use Policy](https://api.mangadex.org/docs/):
 
-- **Manga Data & Delivery:** Content and metadata are provided via the official [MangaDex API](https://api.mangadex.org).
-- **Attribution:** MangaBar is an unofficial client. All manga content, artwork, and translations belong to their respective creators, publishers, and scanlation groups.
+1. **Credit MangaDex**: Attributed throughout the application (menu bar, reader overlay with direct link, and settings).
+2. **Credit Scanlation Groups**: Every chapter list item and reader header displays the scanlation group responsible for the release.
+3. **100% Free & Ad-Free**: MangaBar contains no advertisements, no tracking SDKs, no subscriptions, and no paid tiers. It is strictly free and open-source.
+
+---
+
+## License
+
+This project is licensed under the [MIT License](LICENSE). All manga content, artwork, and translations belong to their respective creators, publishers, and scanlation groups.

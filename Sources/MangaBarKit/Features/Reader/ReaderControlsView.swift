@@ -182,10 +182,10 @@ public struct ReaderControlsView: View {
                     .cornerRadius(6)
                 }
 
-                // MangaDex Attribution note (PRD Section 16 requirement)
-                Text("Powered by MangaDex")
+                // MangaDex Attribution link (Acceptable Use Policy requirement)
+                Link("Powered by MangaDex", destination: URL(string: "https://mangadex.org")!)
                     .font(.caption2)
-                    .foregroundColor(.white.opacity(0.4))
+                    .foregroundColor(.white.opacity(0.6))
             }
             .padding()
             .background(
