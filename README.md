@@ -1,4 +1,6 @@
-# MangaBar
+<p align="center">
+  <img src="assets/banner.jpg" alt="MangaBar — A native macOS manga companion, right in your menu bar." width="100%">
+</p>
 
 <p align="center">
   <strong>A lightweight, native macOS menu bar companion for discovering, tracking, and reading manga via MangaDex.</strong>
