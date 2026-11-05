@@ -12,6 +12,7 @@ public final class MangaSearchViewModel: ObservableObject {
     // Filter properties
     @Published public var selectedSortOrder: String = "latestUploadedChapter"
     @Published public var selectedContentRating: Set<String> = ["safe", "suggestive"]
+    @Published public var selectedTag: MangaTag?
 
     private var currentSearchTask: Task<Void, Never>?
     private var cancellables = Set<AnyCancellable>()
@@ -31,18 +32,34 @@ public final class MangaSearchViewModel: ObservableObject {
             .store(in: &cancellables)
     }
 
+    public func searchByTag(_ tag: MangaTag) {
+        self.selectedTag = tag
+        performSearch(query: searchQuery)
+    }
+
+    public func clearTag() {
+        self.selectedTag = nil
+        if searchQuery.isEmpty {
+            loadPopularDiscover()
+        } else {
+            performSearch(query: searchQuery)
+        }
+    }
+
     public func performSearch(query: String) {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         currentSearchTask?.cancel()
 
-        guard !trimmed.isEmpty else {
+        guard !trimmed.isEmpty || selectedTag != nil else {
             searchResults = []
             isLoading = false
             errorMessage = nil
             return
         }
 
-        saveToHistory(query: trimmed)
+        if !trimmed.isEmpty {
+            saveToHistory(query: trimmed)
+        }
 
         isLoading = true
         errorMessage = nil
@@ -50,10 +67,14 @@ public final class MangaSearchViewModel: ObservableObject {
         currentSearchTask = Task {
             do {
                 let preferredLangs = AppConfiguration.shared.preferredLanguages
+                let includedTags = selectedTag.map { [$0.id] } ?? []
+                let queryParam = trimmed.isEmpty ? nil : trimmed
+
                 let results = try await apiClient.searchManga(
-                    query: trimmed,
+                    query: queryParam,
                     limit: 30,
                     offset: 0,
+                    includedTags: includedTags,
                     contentRatings: Array(selectedContentRating),
                     languages: preferredLangs,
                     sortOrder: [selectedSortOrder: "desc"]

@@ -72,6 +72,28 @@ public struct MangaSearchView: View {
                             }
                         }
 
+                        // Active Tag Filter Pill
+                        if let activeTag = viewModel.selectedTag {
+                            HStack(spacing: 8) {
+                                Label("Filtered by Tag: \(activeTag.name)", systemImage: "tag.fill")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundColor(.accentColor)
+
+                                Button {
+                                    viewModel.clearTag()
+                                    AppConfiguration.shared.searchFilterTag = nil
+                                } label: {
+                                    Image(systemName: "xmark.circle.fill")
+                                        .foregroundColor(.secondary)
+                                }
+                                .buttonStyle(.plain)
+                                .help("Clear tag filter")
+
+                                Spacer()
+                            }
+                            .padding(.horizontal, 4)
+                        }
+
                         // Filter bar
                         HStack {
                             Picker("Sort", selection: $viewModel.selectedSortOrder) {
@@ -152,8 +174,15 @@ public struct MangaSearchView: View {
             }
         }
         .onAppear {
-            if viewModel.searchQuery.isEmpty {
+            if let tag = AppConfiguration.shared.searchFilterTag {
+                viewModel.searchByTag(tag)
+            } else if viewModel.searchQuery.isEmpty && viewModel.selectedTag == nil {
                 viewModel.loadPopularDiscover()
+            }
+        }
+        .onChange(of: AppConfiguration.shared.searchFilterTag) {
+            if let tag = AppConfiguration.shared.searchFilterTag {
+                viewModel.searchByTag(tag)
             }
         }
     }

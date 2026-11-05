@@ -155,17 +155,29 @@ public struct MangaDetailView: View {
                             .buttonStyle(.bordered)
                         }
 
-                        // Tags flow
+                        // Clickable Tags flow
                         if !manga.tags.isEmpty {
                             ScrollView(.horizontal, showsIndicators: false) {
                                 HStack(spacing: 6) {
-                                    ForEach(manga.tags.prefix(8)) { tag in
-                                        Text(tag.name)
-                                            .font(.caption2)
+                                    ForEach(manga.tags.prefix(12)) { tag in
+                                        Button {
+                                            appConfig.openTagSearch(tag)
+                                            onBack()
+                                        } label: {
+                                            HStack(spacing: 4) {
+                                                Image(systemName: "tag.fill")
+                                                    .font(.system(size: 8))
+                                                Text(tag.name)
+                                                    .font(.caption2.weight(.medium))
+                                            }
                                             .padding(.horizontal, 8)
                                             .padding(.vertical, 4)
-                                            .background(Color.secondary.opacity(0.15))
+                                            .background(Color.accentColor.opacity(0.15))
+                                            .foregroundColor(.accentColor)
                                             .cornerRadius(6)
+                                        }
+                                        .buttonStyle(.plain)
+                                        .help("Search all manga tagged with '\(tag.name)'")
                                     }
                                 }
                             }

@@ -59,6 +59,7 @@ public final class AppConfiguration: ObservableObject {
     @Published public var activeReader: ReaderPresentation?
     @Published public var isMainWindowOpen: Bool = false
     @Published public var searchQueryFromMenuBar: String = ""
+    @Published public var searchFilterTag: MangaTag?
 
     // Settings
     @AppStorage("readingMode") public var readingMode: String = "single" // "single", "double", "vertical"
@@ -97,6 +98,13 @@ public final class AppConfiguration: ObservableObject {
     public func openMangaDetails(_ manga: Manga) {
         self.selectedManga = manga
         self.activeSection = .discover
+        WindowManager.shared.showMainWindow()
+    }
+
+    public func openTagSearch(_ tag: MangaTag) {
+        self.selectedManga = nil
+        self.searchFilterTag = tag
+        self.activeSection = .search
         WindowManager.shared.showMainWindow()
     }
 
