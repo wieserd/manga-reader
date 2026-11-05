@@ -168,6 +168,12 @@ final class MangaBarTests: XCTestCase {
         XCTAssertTrue(db.getChapter(chapterID: "ch-1")?.isRead == true)
         XCTAssertTrue(db.getChapter(chapterID: "ch-2")?.isRead == true)
         XCTAssertTrue(db.getChapter(chapterID: "ch-3")?.isRead == true)
+
+        // Reading status updates
+        db.setReadingStatus(manga: sampleManga, status: .planToRead)
+        XCTAssertEqual(db.getManga(mangaDexID: "test-manga-1")?.readingStatus, .planToRead)
+        db.setReadingStatus(manga: sampleManga, status: .reading)
+        XCTAssertEqual(db.getManga(mangaDexID: "test-manga-1")?.readingStatus, .reading)
     }
 
     @MainActor
@@ -184,5 +190,39 @@ final class MangaBarTests: XCTestCase {
         tracker.logout()
         XCTAssertFalse(tracker.isAuthenticated)
         XCTAssertNil(tracker.currentUser)
+    }
+
+    @MainActor
+    func testReaderChapterTransitions() {
+        let ch1 = Chapter(id: "c1", mangaId: "m1", chapterNumber: "1", title: "Chapter 1", language: "en")
+        let ch2 = Chapter(id: "c2", mangaId: "m1", chapterNumber: "2", title: "Chapter 2", language: "en")
+        let ch2_5 = Chapter(id: "c2_5", mangaId: "m1", chapterNumber: "2.5", title: "Special", language: "en")
+        let ch3 = Chapter(id: "c3", mangaId: "m1", chapterNumber: "3", title: "Chapter 3", language: "en")
+
+        let db = DatabaseManager(inMemory: true)
+        let vm = ReaderViewModel(
+            chapter: ch2,
+            mangaTitle: "Test Manga",
+            mangaId: "m1",
+            chapters: [ch3, ch2_5, ch1, ch2],
+            db: db
+        )
+
+        XCTAssertTrue(vm.hasNextChapter)
+        XCTAssertTrue(vm.hasPreviousChapter)
+        XCTAssertEqual(vm.nextChapter?.id, "c2_5")
+        XCTAssertEqual(vm.previousChapter?.id, "c1")
+
+        // Advance to next chapter
+        vm.goToNextChapter()
+        XCTAssertEqual(vm.chapter.id, "c2_5")
+        XCTAssertEqual(vm.nextChapter?.id, "c3")
+        XCTAssertEqual(vm.previousChapter?.id, "c2")
+
+        // Advance to end
+        vm.goToNextChapter()
+        XCTAssertEqual(vm.chapter.id, "c3")
+        XCTAssertFalse(vm.hasNextChapter)
+        XCTAssertEqual(vm.previousChapter?.id, "c2_5")
     }
 }

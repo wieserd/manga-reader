@@ -563,6 +563,9 @@ public struct MangaDetailView: View {
     }
 
     private func startOrContinueReading() {
+        // Automatically set reading status to Reading
+        db.setReadingStatus(manga: manga, status: .reading)
+
         if let progress = savedProgress,
            let chapter = chapters.first(where: { $0.id == progress.chapterID }) {
             openReader(chapter: chapter)
@@ -575,7 +578,7 @@ public struct MangaDetailView: View {
     }
 
     private func openReader(chapter: Chapter) {
-        appConfig.openReader(chapter: chapter, mangaTitle: manga.title, mangaId: manga.id)
+        appConfig.openReader(chapter: chapter, mangaTitle: manga.title, mangaId: manga.id, chapters: chapters)
     }
 }
 
