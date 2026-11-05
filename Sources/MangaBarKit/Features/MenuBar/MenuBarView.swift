@@ -132,6 +132,12 @@ public struct MenuBarView: View {
 
             Divider()
 
+            // Jump Back In (Latest Reading Session)
+            if quickSearchResults.isEmpty, let session = db.getLatestReadingSession() {
+                jumpBackInCard(session)
+                Divider()
+            }
+
             // Content List (Updates or Search Results)
             ScrollView {
                 VStack(spacing: 8) {
@@ -207,6 +213,55 @@ public struct MenuBarView: View {
             .background(Color(nsColor: .windowBackgroundColor))
         }
         .frame(width: 360)
+    }
+
+    private func jumpBackInCard(_ session: DatabaseManager.ResumeReadingInfo) -> some View {
+        HStack(spacing: 10) {
+            MangaCoverAsyncImage(url: session.coverURL, width: 34, height: 48, cornerRadius: 4)
+
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 4) {
+                    Image(systemName: "book.fill")
+                        .font(.system(size: 8))
+                        .foregroundColor(.accentColor)
+                    Text("JUMP BACK IN")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundColor(.accentColor)
+                }
+
+                Text(session.mangaTitle)
+                    .font(.caption.weight(.semibold))
+                    .lineLimit(1)
+
+                let chLabel = session.chapterNumber.map { "Ch. \($0)" } ?? "Chapter"
+                Text("\(chLabel) • Page \(session.pageIndex + 1)")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+            }
+
+            Spacer()
+
+            Button("Resume") {
+                let chapter = Chapter(
+                    id: session.chapterID,
+                    mangaId: session.mangaDexID,
+                    chapterNumber: session.chapterNumber,
+                    title: session.chapterTitle
+                )
+                appConfig.openReader(
+                    chapter: chapter,
+                    mangaTitle: session.mangaTitle,
+                    mangaId: session.mangaDexID
+                )
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.small)
+        }
+        .padding(8)
+        .background(Color.accentColor.opacity(0.08))
+        .cornerRadius(8)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 4)
     }
 
     private func mangaSearchRow(_ manga: Manga) -> some View {

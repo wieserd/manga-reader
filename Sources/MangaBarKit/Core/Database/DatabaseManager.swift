@@ -153,6 +153,42 @@ public final class DatabaseManager: ObservableObject {
 
     // MARK: - Progress Operations
 
+    public struct ResumeReadingInfo: Sendable {
+        public let mangaDexID: String
+        public let chapterID: String
+        public let mangaTitle: String
+        public let coverURL: URL?
+        public let chapterNumber: String?
+        public let chapterTitle: String?
+        public let pageIndex: Int
+        public let lastReadAt: Date
+    }
+
+    public func getLatestReadingSession() -> ResumeReadingInfo? {
+        var descriptor = FetchDescriptor<ReadingProgressEntity>(
+            sortBy: [SortDescriptor(\.lastReadAt, order: .reverse)]
+        )
+        descriptor.fetchLimit = 1
+        guard let progress = try? context.fetch(descriptor).first else { return nil }
+
+        let manga = getManga(mangaDexID: progress.mangaDexID)
+        let chapter = getChapter(chapterID: progress.chapterID)
+
+        let title = manga?.title ?? "Manga"
+        let cover = manga?.coverURL.flatMap { URL(string: $0) }
+
+        return ResumeReadingInfo(
+            mangaDexID: progress.mangaDexID,
+            chapterID: progress.chapterID,
+            mangaTitle: title,
+            coverURL: cover,
+            chapterNumber: chapter?.chapterNumber,
+            chapterTitle: chapter?.title,
+            pageIndex: progress.pageIndex,
+            lastReadAt: progress.lastReadAt
+        )
+    }
+
     public func getProgress(mangaDexID: String) -> ReadingProgressEntity? {
         var descriptor = FetchDescriptor<ReadingProgressEntity>(
             predicate: #Predicate { $0.mangaDexID == mangaDexID }
