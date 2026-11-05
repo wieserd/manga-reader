@@ -310,6 +310,25 @@ public struct MangaDetailView: View {
                                 Task { await loadChapters() }
                             }
                             .buttonStyle(.link)
+
+                            Menu {
+                                Button {
+                                    markAllChapters(isRead: true)
+                                } label: {
+                                    Label("Mark All Chapters as Read", systemImage: "checkmark.circle.fill")
+                                }
+
+                                Button {
+                                    markAllChapters(isRead: false)
+                                } label: {
+                                    Label("Mark All Chapters as Unread", systemImage: "circle")
+                                }
+                            } label: {
+                                Image(systemName: "ellipsis.circle")
+                            }
+                            .menuStyle(.borderlessButton)
+                            .fixedSize()
+                            .help("Batch chapter actions")
                         }
                     }
 
@@ -442,6 +461,78 @@ public struct MangaDetailView: View {
         .padding(10)
         .background(Color(nsColor: .controlBackgroundColor).opacity(0.4))
         .cornerRadius(8)
+        .contextMenu {
+            Button {
+                db.markChapterRead(chapterID: chapter.id, mangaDexID: manga.id, isRead: !isRead)
+            } label: {
+                Label(isRead ? "Mark as Unread" : "Mark as Read", systemImage: isRead ? "circle" : "checkmark.circle")
+            }
+
+            Divider()
+
+            Button {
+                markPreviousChaptersRead(upTo: chapter)
+            } label: {
+                Label("Mark Previous Chapters as Read", systemImage: "arrow.down.to.line")
+            }
+
+            Button {
+                markSubsequentChaptersUnread(startingFrom: chapter)
+            } label: {
+                Label("Mark Chapters Above as Unread", systemImage: "arrow.up.to.line")
+            }
+
+            Divider()
+
+            Button {
+                openReader(chapter: chapter)
+            } label: {
+                Label("Read Chapter", systemImage: "book.fill")
+            }
+        }
+    }
+
+    private func markPreviousChaptersRead(upTo targetChapter: Chapter) {
+        var idsToMark: [String] = []
+
+        if let targetNum = targetChapter.chapterNumber.flatMap({ Double($0) }) {
+            idsToMark = chapters.filter { ch in
+                if let num = ch.chapterNumber.flatMap({ Double($0) }) {
+                    return num <= targetNum
+                }
+                return false
+            }.map { $0.id }
+        } else if let targetIndex = chapters.firstIndex(where: { $0.id == targetChapter.id }) {
+            idsToMark = chapters[targetIndex..<chapters.count].map { $0.id }
+        } else {
+            idsToMark = [targetChapter.id]
+        }
+
+        db.markChaptersRead(chapterIDs: idsToMark, mangaDexID: manga.id, isRead: true)
+    }
+
+    private func markSubsequentChaptersUnread(startingFrom targetChapter: Chapter) {
+        var idsToMark: [String] = []
+
+        if let targetNum = targetChapter.chapterNumber.flatMap({ Double($0) }) {
+            idsToMark = chapters.filter { ch in
+                if let num = ch.chapterNumber.flatMap({ Double($0) }) {
+                    return num >= targetNum
+                }
+                return false
+            }.map { $0.id }
+        } else if let targetIndex = chapters.firstIndex(where: { $0.id == targetChapter.id }) {
+            idsToMark = chapters[0...targetIndex].map { $0.id }
+        } else {
+            idsToMark = [targetChapter.id]
+        }
+
+        db.markChaptersRead(chapterIDs: idsToMark, mangaDexID: manga.id, isRead: false)
+    }
+
+    private func markAllChapters(isRead: Bool) {
+        let allIds = chapters.map { $0.id }
+        db.markChaptersRead(chapterIDs: allIds, mangaDexID: manga.id, isRead: isRead)
     }
 
     private func loadChapters() async {

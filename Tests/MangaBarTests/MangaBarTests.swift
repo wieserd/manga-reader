@@ -162,6 +162,12 @@ final class MangaBarTests: XCTestCase {
         db.addMangaToCollection(collectionID: col.id, mangaDexID: "test-manga-1")
         let mangaIds = db.getMangaIDsInCollection(collectionID: col.id)
         XCTAssertTrue(mangaIds.contains("test-manga-1"))
+
+        // Batch mark chapters read
+        db.markChaptersRead(chapterIDs: ["ch-1", "ch-2", "ch-3"], mangaDexID: "test-manga-1", isRead: true)
+        XCTAssertTrue(db.getChapter(chapterID: "ch-1")?.isRead == true)
+        XCTAssertTrue(db.getChapter(chapterID: "ch-2")?.isRead == true)
+        XCTAssertTrue(db.getChapter(chapterID: "ch-3")?.isRead == true)
     }
 
     @MainActor

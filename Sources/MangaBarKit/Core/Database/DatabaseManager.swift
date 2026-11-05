@@ -133,6 +133,24 @@ public final class DatabaseManager: ObservableObject {
         try? context.save()
     }
 
+    public func markChaptersRead(chapterIDs: [String], mangaDexID: String, isRead: Bool) {
+        for chId in chapterIDs {
+            if let existing = getChapter(chapterID: chId) {
+                existing.isRead = isRead
+                existing.isUnread = !isRead
+            } else {
+                let entity = ChapterEntity(
+                    mangaDexChapterID: chId,
+                    mangaDexID: mangaDexID,
+                    isRead: isRead,
+                    isUnread: !isRead
+                )
+                context.insert(entity)
+            }
+        }
+        try? context.save()
+    }
+
     // MARK: - Progress Operations
 
     public func getProgress(mangaDexID: String) -> ReadingProgressEntity? {
