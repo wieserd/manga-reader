@@ -145,4 +145,9 @@ MangaBar strictly adheres to [MangaDex's Acceptable Use Policy](https://api.mang
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE). All manga content, artwork, and translations belong to their respective creators, publishers, and scanlation groups.
+This project is licensed under the [GNU General Public License v3.0 (GPL-3.0)](LICENSE).
+
+Under this license:
+- Anyone who modifies or distributes this project must keep the full source code open under GPLv3.
+- Closed-source, proprietary derivatives or paid re-packaging are strictly prohibited.
+- All manga content, artwork, and translations belong to their respective creators, publishers, and scanlation groups.
