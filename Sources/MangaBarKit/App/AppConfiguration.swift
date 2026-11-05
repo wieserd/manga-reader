@@ -60,6 +60,17 @@ public final class AppConfiguration: ObservableObject {
     @Published public var isMainWindowOpen: Bool = false
     @Published public var searchQueryFromMenuBar: String = ""
     @Published public var searchFilterTag: MangaTag?
+    @Published public var searchFilterAuthor: AuthorFilter?
+
+    public struct AuthorFilter: Hashable, Sendable {
+        public let id: String?
+        public let name: String
+
+        public init(id: String?, name: String) {
+            self.id = id
+            self.name = name
+        }
+    }
 
     // Settings
     @AppStorage("readingMode") public var readingMode: String = "single" // "single", "double", "vertical"
@@ -103,7 +114,16 @@ public final class AppConfiguration: ObservableObject {
 
     public func openTagSearch(_ tag: MangaTag) {
         self.selectedManga = nil
+        self.searchFilterAuthor = nil
         self.searchFilterTag = tag
+        self.activeSection = .search
+        WindowManager.shared.showMainWindow()
+    }
+
+    public func openAuthorSearch(id: String?, name: String) {
+        self.selectedManga = nil
+        self.searchFilterTag = nil
+        self.searchFilterAuthor = AuthorFilter(id: id, name: name)
         self.activeSection = .search
         WindowManager.shared.showMainWindow()
     }

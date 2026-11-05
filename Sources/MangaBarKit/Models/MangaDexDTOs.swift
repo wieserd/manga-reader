@@ -136,16 +136,20 @@ extension MangaDexData where T == MangaAttributesDTO {
             ?? attributes.description?.values.first
             ?? ""
 
+        var authorId: String?
         var authorName: String?
+        var artistId: String?
         var artistName: String?
         var coverFileName: String?
 
         if let relationships = relationships {
             for rel in relationships {
-                if rel.type == "author", let name = rel.attributes?.name {
-                    authorName = name
-                } else if rel.type == "artist", let name = rel.attributes?.name {
-                    artistName = name
+                if rel.type == "author" {
+                    authorId = rel.id
+                    if let name = rel.attributes?.name { authorName = name }
+                } else if rel.type == "artist" {
+                    artistId = rel.id
+                    if let name = rel.attributes?.name { artistName = name }
                 } else if rel.type == "cover_art", let file = rel.attributes?.fileName {
                     coverFileName = file
                 }
@@ -173,7 +177,9 @@ extension MangaDexData where T == MangaAttributesDTO {
             description: descString,
             coverFileName: coverFileName,
             coverURL: coverURL,
+            authorId: authorId,
             author: authorName,
+            artistId: artistId,
             artist: artistName,
             status: attributes.status,
             contentRating: attributes.contentRating,

@@ -75,12 +75,49 @@ public struct MangaDetailView: View {
                         }
 
                         // Author / Artist
-                        HStack(spacing: 16) {
+                        HStack(spacing: 10) {
                             if let author = manga.author {
-                                Label(author, systemImage: "person.text.rectangle")
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
+                                Button {
+                                    appConfig.openAuthorSearch(id: manga.authorId, name: author)
+                                    onBack()
+                                } label: {
+                                    HStack(spacing: 4) {
+                                        Image(systemName: "person.text.rectangle.fill")
+                                            .font(.caption2)
+                                        Text(author)
+                                            .font(.caption.weight(.medium))
+                                    }
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 4)
+                                    .background(Color.accentColor.opacity(0.12))
+                                    .foregroundColor(.accentColor)
+                                    .cornerRadius(6)
+                                }
+                                .buttonStyle(.plain)
+                                .help("Search all manga by author '\(author)'")
                             }
+
+                            if let artist = manga.artist, artist != manga.author {
+                                Button {
+                                    appConfig.openAuthorSearch(id: manga.artistId, name: artist)
+                                    onBack()
+                                } label: {
+                                    HStack(spacing: 4) {
+                                        Image(systemName: "paintpalette.fill")
+                                            .font(.caption2)
+                                        Text(artist)
+                                            .font(.caption.weight(.medium))
+                                    }
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 4)
+                                    .background(Color.secondary.opacity(0.15))
+                                    .foregroundColor(.secondary)
+                                    .cornerRadius(6)
+                                }
+                                .buttonStyle(.plain)
+                                .help("Search all manga illustrated by '\(artist)'")
+                            }
+
                             if let status = manga.status {
                                 Label(status.capitalized, systemImage: "circle.fill")
                                     .font(.caption)

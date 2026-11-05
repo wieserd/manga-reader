@@ -7,6 +7,8 @@ public enum APIEndpoint: Sendable {
         offset: Int,
         includedTags: [String] = [],
         excludedTags: [String] = [],
+        authors: [String] = [],
+        artists: [String] = [],
         contentRatings: [String] = ["safe", "suggestive"],
         languages: [String] = ["en"],
         sortOrder: [String: String] = ["latestUploadedChapter": "desc"]
@@ -44,7 +46,7 @@ public enum APIEndpoint: Sendable {
         var items: [URLQueryItem] = []
 
         switch self {
-        case .searchManga(let title, let limit, let offset, let includedTags, let excludedTags, let contentRatings, let languages, let sortOrder):
+        case .searchManga(let title, let limit, let offset, let includedTags, let excludedTags, let authors, let artists, let contentRatings, let languages, let sortOrder):
             items.append(URLQueryItem(name: "limit", value: "\(limit)"))
             items.append(URLQueryItem(name: "offset", value: "\(offset)"))
             
@@ -57,6 +59,12 @@ public enum APIEndpoint: Sendable {
             }
             for tag in excludedTags {
                 items.append(URLQueryItem(name: "excludedTags[]", value: tag))
+            }
+            for author in authors {
+                items.append(URLQueryItem(name: "authors[]", value: author))
+            }
+            for artist in artists {
+                items.append(URLQueryItem(name: "artists[]", value: artist))
             }
             for rating in contentRatings {
                 items.append(URLQueryItem(name: "contentRating[]", value: rating))

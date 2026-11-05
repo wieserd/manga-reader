@@ -13,6 +13,7 @@ public final class MangaSearchViewModel: ObservableObject {
     @Published public var selectedSortOrder: String = "latestUploadedChapter"
     @Published public var selectedContentRating: Set<String> = ["safe", "suggestive"]
     @Published public var selectedTag: MangaTag?
+    @Published public var selectedAuthor: AppConfiguration.AuthorFilter?
 
     private var currentSearchTask: Task<Void, Never>?
     private var cancellables = Set<AnyCancellable>()
@@ -34,12 +35,29 @@ public final class MangaSearchViewModel: ObservableObject {
 
     public func searchByTag(_ tag: MangaTag) {
         self.selectedTag = tag
+        self.selectedAuthor = nil
         performSearch(query: searchQuery)
+    }
+
+    public func searchByAuthor(_ author: AppConfiguration.AuthorFilter) {
+        self.selectedAuthor = author
+        self.selectedTag = nil
+        searchQuery = ""
+        performSearch(query: "")
     }
 
     public func clearTag() {
         self.selectedTag = nil
-        if searchQuery.isEmpty {
+        if searchQuery.isEmpty && selectedAuthor == nil {
+            loadPopularDiscover()
+        } else {
+            performSearch(query: searchQuery)
+        }
+    }
+
+    public func clearAuthor() {
+        self.selectedAuthor = nil
+        if searchQuery.isEmpty && selectedTag == nil {
             loadPopularDiscover()
         } else {
             performSearch(query: searchQuery)
@@ -50,7 +68,7 @@ public final class MangaSearchViewModel: ObservableObject {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         currentSearchTask?.cancel()
 
-        guard !trimmed.isEmpty || selectedTag != nil else {
+        guard !trimmed.isEmpty || selectedTag != nil || selectedAuthor != nil else {
             searchResults = []
             isLoading = false
             errorMessage = nil
@@ -68,13 +86,23 @@ public final class MangaSearchViewModel: ObservableObject {
             do {
                 let preferredLangs = AppConfiguration.shared.preferredLanguages
                 let includedTags = selectedTag.map { [$0.id] } ?? []
-                let queryParam = trimmed.isEmpty ? nil : trimmed
+                var authorIds: [String] = []
+                var searchParam: String? = trimmed.isEmpty ? nil : trimmed
+
+                if let author = selectedAuthor {
+                    if let aid = author.id {
+                        authorIds = [aid]
+                    } else if searchParam == nil {
+                        searchParam = author.name
+                    }
+                }
 
                 let results = try await apiClient.searchManga(
-                    query: queryParam,
+                    query: searchParam,
                     limit: 30,
                     offset: 0,
                     includedTags: includedTags,
+                    authors: authorIds,
                     contentRatings: Array(selectedContentRating),
                     languages: preferredLangs,
                     sortOrder: [selectedSortOrder: "desc"]

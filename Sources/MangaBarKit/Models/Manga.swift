@@ -41,7 +41,9 @@ public struct Manga: Identifiable, Hashable, Sendable {
     public let description: String
     public let coverFileName: String?
     public let coverURL: URL?
+    public let authorId: String?
     public let author: String?
+    public let artistId: String?
     public let artist: String?
     public let status: String?
     public let contentRating: String?
@@ -58,7 +60,9 @@ public struct Manga: Identifiable, Hashable, Sendable {
         description: String = "",
         coverFileName: String? = nil,
         coverURL: URL? = nil,
+        authorId: String? = nil,
         author: String? = nil,
+        artistId: String? = nil,
         artist: String? = nil,
         status: String? = nil,
         contentRating: String? = nil,
@@ -74,7 +78,9 @@ public struct Manga: Identifiable, Hashable, Sendable {
         self.description = description
         self.coverFileName = coverFileName
         self.coverURL = coverURL
+        self.authorId = authorId
         self.author = author
+        self.artistId = artistId
         self.artist = artist
         self.status = status
         self.contentRating = contentRating

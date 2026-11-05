@@ -22,6 +22,8 @@ public final class MangaDexAPIClient: @unchecked Sendable {
         offset: Int = 0,
         includedTags: [String] = [],
         excludedTags: [String] = [],
+        authors: [String] = [],
+        artists: [String] = [],
         contentRatings: [String] = ["safe", "suggestive"],
         languages: [String] = ["en"],
         sortOrder: [String: String] = ["latestUploadedChapter": "desc"]
@@ -32,6 +34,8 @@ public final class MangaDexAPIClient: @unchecked Sendable {
             offset: offset,
             includedTags: includedTags,
             excludedTags: excludedTags,
+            authors: authors,
+            artists: artists,
             contentRatings: contentRatings,
             languages: languages,
             sortOrder: sortOrder

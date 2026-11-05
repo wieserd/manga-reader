@@ -94,6 +94,28 @@ public struct MangaSearchView: View {
                             .padding(.horizontal, 4)
                         }
 
+                        // Active Author Filter Pill
+                        if let activeAuthor = viewModel.selectedAuthor {
+                            HStack(spacing: 8) {
+                                Label("Creator: \(activeAuthor.name)", systemImage: "person.text.rectangle.fill")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundColor(.accentColor)
+
+                                Button {
+                                    viewModel.clearAuthor()
+                                    AppConfiguration.shared.searchFilterAuthor = nil
+                                } label: {
+                                    Image(systemName: "xmark.circle.fill")
+                                        .foregroundColor(.secondary)
+                                }
+                                .buttonStyle(.plain)
+                                .help("Clear creator filter")
+
+                                Spacer()
+                            }
+                            .padding(.horizontal, 4)
+                        }
+
                         // Filter bar
                         HStack {
                             Picker("Sort", selection: $viewModel.selectedSortOrder) {
@@ -174,15 +196,22 @@ public struct MangaSearchView: View {
             }
         }
         .onAppear {
-            if let tag = AppConfiguration.shared.searchFilterTag {
+            if let author = AppConfiguration.shared.searchFilterAuthor {
+                viewModel.searchByAuthor(author)
+            } else if let tag = AppConfiguration.shared.searchFilterTag {
                 viewModel.searchByTag(tag)
-            } else if viewModel.searchQuery.isEmpty && viewModel.selectedTag == nil {
+            } else if viewModel.searchQuery.isEmpty && viewModel.selectedTag == nil && viewModel.selectedAuthor == nil {
                 viewModel.loadPopularDiscover()
             }
         }
         .onChange(of: AppConfiguration.shared.searchFilterTag) {
             if let tag = AppConfiguration.shared.searchFilterTag {
                 viewModel.searchByTag(tag)
+            }
+        }
+        .onChange(of: AppConfiguration.shared.searchFilterAuthor) {
+            if let author = AppConfiguration.shared.searchFilterAuthor {
+                viewModel.searchByAuthor(author)
             }
         }
     }
