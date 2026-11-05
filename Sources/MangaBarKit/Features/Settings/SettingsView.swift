@@ -77,7 +77,7 @@ public struct SettingsView: View {
             Section("About MangaBar") {
                 LabeledContent("Version", value: "1.0.0 (Sonoma+)")
                 LabeledContent("Data Provider", value: "MangaDex (api.mangadex.org)")
-                Text("MangaBar is an unofficial open companion utility. All manga content belongs to its respective owners.")
+                Text("MangaBar is an unofficial open-source desktop utility. It does not host or store any manga content.")
                     .font(.caption)
                     .foregroundColor(.secondary)
 
@@ -86,6 +86,12 @@ public struct SettingsView: View {
                 } label: {
                     Label("Quit MangaBar", systemImage: "power")
                 }
+            }
+
+            Section("Legal Disclaimers") {
+                Text("• No Hosting: MangaBar is purely a local client browser. It does not own, host, upload, or redistribute any media or copyrighted files.\n\n• Third-Party Endpoints: All images and metadata are fetched on-demand from third-party servers. The developers assume no responsibility for third-party content.\n\n• Non-Affiliation: MangaBar is not affiliated with, endorsed by, or associated with MangaDex, publishers, or scanlation groups.\n\n• Trademarks: All manga titles, artwork, and characters belong to their respective creators and publishers.")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
             }
         }
         .formStyle(.grouped)

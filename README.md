@@ -133,6 +133,31 @@ MangaBar/
 
 ---
 
+## Legal Disclaimers & Non-Affiliation
+
+> [!IMPORTANT]
+> **Please read this disclaimer carefully before using or contributing to MangaBar.**
+
+1. **No Content Hosting or Distribution**:
+   MangaBar is strictly a client-side user interface (browser utility). It does **not** host, store, upload, cache on remote servers, or distribute any manga, images, or media files.
+
+2. **Third-Party Services & APIs**:
+   All metadata, search indices, chapter listings, and images are retrieved on-demand directly from public, third-party endpoints operated by MangaDex (`api.mangadex.org`) and their MangaDex@Home distributed node network. The developers of MangaBar have no control over, do not monitor, and assume no legal responsibility for the content, availability, licensing, or copyright status of materials served by third-party providers.
+
+3. **Non-Affiliation**:
+   MangaBar is an independent, non-commercial open-source project. It is **not** affiliated, associated, authorized, endorsed by, or in any way officially connected with MangaDex, scanlation groups, or any manga publishers or authors.
+
+4. **Copyright & Intellectual Property**:
+   All trademarks, titles, character names, cover art, manga scans, and intellectual properties displayed through this software belong exclusively to their respective copyright holders, authors, and authorized publishers.
+
+5. **DMCA & Takedown Notices**:
+   Because MangaBar does not host any content and acts solely as a specialized viewer, any copyright inquiries, DMCA notices, or takedown requests must be directed to the third-party hosting service (MangaDex) or the original scanlation hosts.
+
+6. **Educational & Personal Use Only**:
+   This software is provided for personal, non-commercial, and educational use under the terms of the GNU General Public License v3.0. Users are strongly encouraged to support original authors and artists by purchasing officially licensed releases.
+
+---
+
 ## MangaDex Policy Compliance & Attribution
 
 MangaBar strictly adheres to [MangaDex's Acceptable Use Policy](https://api.mangadex.org/docs/):
