@@ -1,0 +1,34 @@
+# macOS System Files
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon
+._*
+.Spotlight-V100
+.Trashes
+
+# Swift Package Manager & Build Artifacts
+/.build/
+/Packages/
+/MangaBar.app/
+*.o
+*.dylib
+
+# Xcode & Derived Data
+DerivedData/
+*.xcuserstate
+project.xcworkspace/
+xcuserdata/
+*.moved-aside
+*.ipa
+*.app.dSYM.zip
+*.dSYM
+
+# SwiftPM
+.swiftpm/configuration/registries.json
+.swiftpm/xcode/package.xcworkspace/contents.xcworkspacedata
+
+# Credentials & Local Keys
+*.keychain
+.netrc
+*.env

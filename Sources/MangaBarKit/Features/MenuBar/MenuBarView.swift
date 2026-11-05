@@ -1,0 +1,305 @@
+import SwiftUI
+import SwiftData
+
+public struct MenuBarView: View {
+    @ObservedObject private var syncService = MangaSyncService.shared
+    @ObservedObject private var appConfig = AppConfiguration.shared
+    @ObservedObject private var db = DatabaseManager.shared
+    @State private var quickSearchText = ""
+    @State private var quickSearchResults: [Manga] = []
+    @State private var isSearching = false
+
+    public let onOpenMainWindow: () -> Void
+    public let onOpenSettings: () -> Void
+
+    public init(
+        onOpenMainWindow: @escaping () -> Void,
+        onOpenSettings: @escaping () -> Void
+    ) {
+        self.onOpenMainWindow = onOpenMainWindow
+        self.onOpenSettings = onOpenSettings
+    }
+
+    public var body: some View {
+        VStack(spacing: 0) {
+            // Header
+            HStack(spacing: 10) {
+                Image(systemName: "book.pages")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundColor(.accentColor)
+
+                Text("MangaBar")
+                    .font(.headline)
+
+                if syncService.unreadCount > 0 {
+                    Text("\(syncService.unreadCount)")
+                        .font(.caption2.bold())
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Color.red)
+                        .clipShape(Capsule())
+                }
+
+                Spacer()
+
+                Button {
+                    Task { await syncService.syncAllFollowedManga() }
+                } label: {
+                    Image(systemName: "arrow.triangle.2.circlepath")
+                        .rotationEffect(.degrees(syncService.isSyncing ? 360 : 0))
+                        .animation(syncService.isSyncing ? .linear(duration: 1).repeatForever(autoreverses: false) : .default, value: syncService.isSyncing)
+                }
+                .buttonStyle(.plain)
+                .help("Refresh updates")
+
+                Button {
+                    onOpenMainWindow()
+                } label: {
+                    Image(systemName: "macwindow")
+                }
+                .buttonStyle(.plain)
+                .help("Open Main Window")
+
+                Menu {
+                    Button {
+                        onOpenSettings()
+                    } label: {
+                        Label("Preferences...", systemImage: "gearshape")
+                    }
+
+                    Button {
+                        onOpenMainWindow()
+                    } label: {
+                        Label("Open Main Window", systemImage: "macwindow")
+                    }
+
+                    Divider()
+
+                    Button(role: .destructive) {
+                        NSApplication.shared.terminate(nil)
+                    } label: {
+                        Label("Quit MangaBar", systemImage: "power")
+                    }
+                    .keyboardShortcut("q", modifiers: .command)
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                }
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+                .help("More Options")
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .background(Color(nsColor: .windowBackgroundColor))
+
+            Divider()
+
+            // Quick Search
+            HStack {
+                Image(systemName: "magnifyingglass")
+                    .foregroundColor(.secondary)
+                    .font(.caption)
+                TextField("Quick search...", text: $quickSearchText)
+                    .textFieldStyle(.plain)
+                    .font(.caption)
+                    .onSubmit {
+                        performQuickSearch()
+                    }
+
+                if !quickSearchText.isEmpty {
+                    Button {
+                        quickSearchText = ""
+                        quickSearchResults = []
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundColor(.secondary)
+                            .font(.caption)
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                if isSearching {
+                    ProgressView()
+                        .scaleEffect(0.5)
+                }
+            }
+            .padding(8)
+            .background(Color(nsColor: .controlBackgroundColor))
+            .cornerRadius(6)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+
+            Divider()
+
+            // Content List (Updates or Search Results)
+            ScrollView {
+                VStack(spacing: 8) {
+                    if !quickSearchResults.isEmpty {
+                        Text("Search Results")
+                            .font(.caption.bold())
+                            .foregroundColor(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 12)
+                            .padding(.top, 4)
+
+                        ForEach(quickSearchResults.prefix(5)) { manga in
+                            mangaSearchRow(manga)
+                        }
+                    } else if !syncService.recentUpdates.isEmpty {
+                        Text("Recent Updates")
+                            .font(.caption.bold())
+                            .foregroundColor(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 12)
+                            .padding(.top, 4)
+
+                        ForEach(syncService.recentUpdates, id: \.chapter.id) { item in
+                            recentUpdateRow(manga: item.manga, chapter: item.chapter)
+                        }
+                    } else {
+                        emptyState
+                    }
+                }
+                .padding(.vertical, 6)
+            }
+            .frame(maxHeight: 360)
+
+            Divider()
+
+            // Footer
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    if let lastSync = syncService.lastSyncDate {
+                        Text("Synced: \(lastSync.formatted(date: .omitted, time: .shortened))")
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                    } else {
+                        Text("Not synced yet")
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                    }
+                }
+
+                Spacer()
+
+                Button("Open Window") {
+                    onOpenMainWindow()
+                }
+                .buttonStyle(.link)
+                .font(.caption.bold())
+
+                Divider()
+                    .frame(height: 12)
+
+                Button {
+                    NSApplication.shared.terminate(nil)
+                } label: {
+                    Text("Quit")
+                        .font(.caption)
+                        .foregroundColor(.red)
+                }
+                .buttonStyle(.plain)
+                .help("Quit MangaBar (Cmd+Q)")
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(Color(nsColor: .windowBackgroundColor))
+        }
+        .frame(width: 360)
+    }
+
+    private func mangaSearchRow(_ manga: Manga) -> some View {
+        HStack(spacing: 10) {
+            MangaCoverAsyncImage(url: manga.coverURL, width: 36, height: 50, cornerRadius: 4)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(manga.title)
+                    .font(.caption.weight(.medium))
+                    .lineLimit(1)
+                if let author = manga.author {
+                    Text(author)
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                }
+            }
+
+            Spacer()
+
+            Button("Details") {
+                appConfig.openMangaDetails(manga)
+                onOpenMainWindow()
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 4)
+    }
+
+    private func recentUpdateRow(manga: MangaEntity, chapter: Chapter) -> some View {
+        HStack(spacing: 10) {
+            MangaCoverAsyncImage(url: manga.coverURL.flatMap { URL(string: $0) }, width: 36, height: 50, cornerRadius: 4)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(manga.title)
+                    .font(.caption.weight(.semibold))
+                    .lineLimit(1)
+                Text(chapter.displayTitle)
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    .lineLimit(1)
+                if let group = chapter.scanlationGroup {
+                    Text(group)
+                        .font(.caption2)
+                        .foregroundColor(.secondary.opacity(0.8))
+                }
+            }
+
+            Spacer()
+
+            Button("Read") {
+                appConfig.openReader(chapter: chapter, mangaTitle: manga.title, mangaId: manga.mangaDexID)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.small)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 4)
+    }
+
+    private var emptyState: some View {
+        VStack(spacing: 8) {
+            Image(systemName: "checkmark.circle")
+                .font(.title2)
+                .foregroundColor(.secondary)
+            Text("No new updates right now")
+                .font(.caption)
+                .foregroundColor(.secondary)
+            Button("Check Now") {
+                Task { await syncService.syncAllFollowedManga() }
+            }
+            .buttonStyle(.link)
+            .font(.caption)
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity)
+    }
+
+    private func performQuickSearch() {
+        guard !quickSearchText.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        isSearching = true
+        Task {
+            do {
+                let results = try await MangaDexAPIClient.shared.searchManga(
+                    query: quickSearchText,
+                    limit: 5
+                )
+                self.quickSearchResults = results
+                self.isSearching = false
+            } catch {
+                self.isSearching = false
+            }
+        }
+    }
+}

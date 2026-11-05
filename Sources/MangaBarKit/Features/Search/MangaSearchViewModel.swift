@@ -1,0 +1,109 @@
+import Foundation
+import Combine
+
+@MainActor
+public final class MangaSearchViewModel: ObservableObject {
+    @Published public var searchQuery: String = ""
+    @Published public private(set) var searchResults: [Manga] = []
+    @Published public private(set) var isLoading: Bool = false
+    @Published public private(set) var errorMessage: String?
+    @Published public var searchHistory: [String] = []
+
+    // Filter properties
+    @Published public var selectedSortOrder: String = "latestUploadedChapter"
+    @Published public var selectedContentRating: Set<String> = ["safe", "suggestive"]
+
+    private var currentSearchTask: Task<Void, Never>?
+    private var cancellables = Set<AnyCancellable>()
+    private let apiClient = MangaDexAPIClient.shared
+    private let historyKey = "mangabar_search_history"
+
+    public init() {
+        self.searchHistory = UserDefaults.standard.stringArray(forKey: historyKey) ?? []
+
+        // Debounce search query input by 400ms
+        $searchQuery
+            .debounce(for: .milliseconds(400), scheduler: DispatchQueue.main)
+            .removeDuplicates()
+            .sink { [weak self] query in
+                self?.performSearch(query: query)
+            }
+            .store(in: &cancellables)
+    }
+
+    public func performSearch(query: String) {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        currentSearchTask?.cancel()
+
+        guard !trimmed.isEmpty else {
+            searchResults = []
+            isLoading = false
+            errorMessage = nil
+            return
+        }
+
+        saveToHistory(query: trimmed)
+
+        isLoading = true
+        errorMessage = nil
+
+        currentSearchTask = Task {
+            do {
+                let preferredLangs = AppConfiguration.shared.preferredLanguages
+                let results = try await apiClient.searchManga(
+                    query: trimmed,
+                    limit: 30,
+                    offset: 0,
+                    contentRatings: Array(selectedContentRating),
+                    languages: preferredLangs,
+                    sortOrder: [selectedSortOrder: "desc"]
+                )
+                guard !Task.isCancelled else { return }
+                self.searchResults = results
+                self.isLoading = false
+            } catch {
+                guard !Task.isCancelled else { return }
+                self.isLoading = false
+                self.errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    public func loadPopularDiscover() {
+        guard searchResults.isEmpty && searchQuery.isEmpty else { return }
+        isLoading = true
+        errorMessage = nil
+
+        Task {
+            do {
+                let results = try await apiClient.searchManga(
+                    query: nil,
+                    limit: 30,
+                    offset: 0,
+                    contentRatings: ["safe", "suggestive"],
+                    sortOrder: ["followedCount": "desc"]
+                )
+                self.searchResults = results
+                self.isLoading = false
+            } catch {
+                self.isLoading = false
+                self.errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    private func saveToHistory(query: String) {
+        var history = searchHistory.filter { $0.caseInsensitiveCompare(query) != .orderedSame }
+        history.insert(query, at: 0)
+        if history.count > 10 {
+            history = Array(history.prefix(10))
+        }
+        searchHistory = history
+        UserDefaults.standard.set(history, forKey: historyKey)
+    }
+
+    public func clearHistory() {
+        searchHistory = []
+        UserDefaults.standard.removeObject(forKey: historyKey)
+    }
+}

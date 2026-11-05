@@ -1,0 +1,182 @@
+import XCTest
+@testable import MangaBarKit
+
+final class MangaBarTests: XCTestCase {
+
+    func testMangaDTOConversion() throws {
+        let json = """
+        {
+            "id": "f98660a0-81e2-4995-9e56-1e3e63b6f043",
+            "type": "manga",
+            "attributes": {
+                "title": { "en": "Berserk" },
+                "altTitles": [
+                    { "ja": "ベルセルク" }
+                ],
+                "description": { "en": "Dark fantasy epic story." },
+                "status": "ongoing",
+                "contentRating": "safe",
+                "year": 1989,
+                "tags": [
+                    {
+                        "id": "tag-1",
+                        "type": "tag",
+                        "attributes": {
+                            "name": { "en": "Dark Fantasy" },
+                            "group": "genre"
+                        }
+                    }
+                ]
+            },
+            "relationships": [
+                {
+                    "id": "author-1",
+                    "type": "author",
+                    "attributes": { "name": "Kentarou Miura" }
+                },
+                {
+                    "id": "cover-1",
+                    "type": "cover_art",
+                    "attributes": { "fileName": "berserk_cover.jpg" }
+                }
+            ]
+        }
+        """.data(using: .utf8)!
+
+        let decoder = JSONDecoder()
+        let data = try decoder.decode(MangaDexData<MangaAttributesDTO>.self, from: json)
+        let domain = data.toDomain()
+
+        XCTAssertEqual(domain.id, "f98660a0-81e2-4995-9e56-1e3e63b6f043")
+        XCTAssertEqual(domain.title, "Berserk")
+        XCTAssertEqual(domain.author, "Kentarou Miura")
+        XCTAssertEqual(domain.coverFileName, "berserk_cover.jpg")
+        XCTAssertEqual(domain.tags.first?.name, "Dark Fantasy")
+        XCTAssertEqual(domain.coverURL?.absoluteString, "https://uploads.mangadex.org/covers/f98660a0-81e2-4995-9e56-1e3e63b6f043/berserk_cover.jpg.512.jpg")
+    }
+
+    func testChapterDTOConversion() throws {
+        let json = """
+        {
+            "id": "ch-100",
+            "type": "chapter",
+            "attributes": {
+                "volume": "41",
+                "chapter": "364",
+                "title": "Tear of Morning Dew",
+                "translatedLanguage": "en",
+                "publishAt": "2021-09-10T00:00:00+00:00",
+                "pages": 24
+            },
+            "relationships": [
+                {
+                    "id": "group-1",
+                    "type": "scanlation_group",
+                    "attributes": { "name": "Evil Genius" }
+                }
+            ]
+        }
+        """.data(using: .utf8)!
+
+        let decoder = JSONDecoder()
+        let data = try decoder.decode(MangaDexData<ChapterAttributesDTO>.self, from: json)
+        let chapter = data.toDomain(mangaId: "manga-1")
+
+        XCTAssertEqual(chapter.id, "ch-100")
+        XCTAssertEqual(chapter.mangaId, "manga-1")
+        XCTAssertEqual(chapter.volume, "41")
+        XCTAssertEqual(chapter.chapterNumber, "364")
+        XCTAssertEqual(chapter.title, "Tear of Morning Dew")
+        XCTAssertEqual(chapter.scanlationGroup, "Evil Genius")
+        XCTAssertEqual(chapter.pagesCount, 24)
+        XCTAssertEqual(chapter.displayTitle, "Vol. 41 Ch. 364 - Tear of Morning Dew")
+    }
+
+    func testAPIEndpointURLBuilding() {
+        let searchEndpoint = APIEndpoint.searchManga(
+            title: "Frieren",
+            limit: 10,
+            offset: 0,
+            contentRatings: ["safe"],
+            languages: ["en", "de"]
+        )
+        guard let url = searchEndpoint.makeURL() else {
+            XCTFail("Failed to build search URL")
+            return
+        }
+
+        XCTAssertTrue(url.absoluteString.contains("title=Frieren"))
+        XCTAssertTrue(url.absoluteString.contains("limit=10"))
+        XCTAssertTrue(url.absoluteString.contains("availableTranslatedLanguage%5B%5D=de") || url.absoluteString.contains("availableTranslatedLanguage[]=de"))
+    }
+
+    func testSupportedLanguages() {
+        XCTAssertFalse(MangaLanguage.supportedLanguages.isEmpty)
+        let german = MangaLanguage.language(for: "de")
+        XCTAssertEqual(german?.name, "German")
+        XCTAssertEqual(german?.flag, "🇩🇪")
+
+        let english = MangaLanguage.language(for: "en")
+        XCTAssertEqual(english?.name, "English")
+    }
+
+    func testRateLimiterWait() async {
+        let limiter = RateLimiter(minimumInterval: 0.05)
+        let start = Date()
+        await limiter.waitIfNeeded()
+        await limiter.waitIfNeeded()
+        let duration = Date().timeIntervalSince(start)
+        XCTAssertGreaterThanOrEqual(duration, 0.04)
+    }
+
+    @MainActor
+    func testDatabaseOperations() {
+        let db = DatabaseManager(inMemory: true)
+        let sampleManga = Manga(
+            id: "test-manga-1",
+            title: "Test Manga",
+            description: "Test synopsis",
+            author: "Test Author"
+        )
+
+        // Save manga
+        let entity = db.saveOrUpdateManga(from: sampleManga, readingStatus: .reading, isFollowed: true)
+        XCTAssertEqual(entity.title, "Test Manga")
+        XCTAssertEqual(entity.readingStatus, .reading)
+        XCTAssertTrue(entity.isFollowed)
+
+        // Retrieve manga
+        let fetched = db.getManga(mangaDexID: "test-manga-1")
+        XCTAssertNotNil(fetched)
+        XCTAssertEqual(fetched?.author, "Test Author")
+
+        // Progress
+        db.saveProgress(mangaDexID: "test-manga-1", chapterID: "ch-1", pageIndex: 5)
+        let progress = db.getProgress(mangaDexID: "test-manga-1")
+        XCTAssertNotNil(progress)
+        XCTAssertEqual(progress?.pageIndex, 5)
+
+        // Collection
+        let col = db.createCollection(name: "Favorites")
+        XCTAssertEqual(col.name, "Favorites")
+        db.addMangaToCollection(collectionID: col.id, mangaDexID: "test-manga-1")
+        let mangaIds = db.getMangaIDsInCollection(collectionID: col.id)
+        XCTAssertTrue(mangaIds.contains("test-manga-1"))
+    }
+
+    @MainActor
+    func testChapterDownloadManagerBasics() {
+        let manager = ChapterDownloadManager.shared
+        XCTAssertFalse(manager.isDownloaded(chapterId: "non_existent_chapter"))
+        XCTAssertNil(manager.getLocalPageURLs(mangaId: "m1", chapterId: "c1"))
+    }
+
+    @MainActor
+    func testAniListTrackerState() {
+        let tracker = AniListTracker.shared
+        XCTAssertTrue(tracker.autoScrobbleEnabled)
+        tracker.logout()
+        XCTAssertFalse(tracker.isAuthenticated)
+        XCTAssertNil(tracker.currentUser)
+    }
+}
