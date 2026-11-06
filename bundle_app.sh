@@ -17,6 +17,12 @@ mkdir -p "$RESOURCES_DIR"
 
 cp .build/release/MangaBar "$MACOS_DIR/MangaBar"
 
+# Copy App Icon if available
+if [ -f "assets/AppIcon.icns" ]; then
+    echo "Installing AppIcon.icns..."
+    cp "assets/AppIcon.icns" "$RESOURCES_DIR/AppIcon.icns"
+fi
+
 cat <<EOF > "$CONTENTS_DIR/Info.plist"
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -26,6 +32,10 @@ cat <<EOF > "$CONTENTS_DIR/Info.plist"
     <string>en</string>
     <key>CFBundleExecutable</key>
     <string>MangaBar</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
+    <key>CFBundleIconName</key>
+    <string>AppIcon</string>
     <key>CFBundleIdentifier</key>
     <string>com.mangabar.app</string>
     <key>CFBundleInfoDictionaryVersion</key>
