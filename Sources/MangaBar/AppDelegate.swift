@@ -27,6 +27,9 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // Initial sync of widget data for macOS Desktop / Notification Center widgets
         DatabaseManager.shared.syncWidgets()
+
+        // Setup Desktop Floating Mini HUD if enabled
+        FloatingHUDManager.shared.setupOnLaunch()
     }
 
     public func application(_ application: NSApplication, open urls: [URL]) {

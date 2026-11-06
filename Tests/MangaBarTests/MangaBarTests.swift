@@ -310,4 +310,17 @@ final class MangaBarTests: XCTestCase {
         XCTAssertEqual(AppConfiguration.shared.activeSection, .search)
         XCTAssertEqual(AppConfiguration.shared.searchQueryFromMenuBar, "Chainsaw")
     }
+
+    @MainActor
+    func testFloatingHUDManagerToggleAndCollapse() {
+        let hud = FloatingHUDManager.shared
+        hud.isHUDVisible = false
+        hud.isHUDCollapsed = false
+
+        hud.setCollapsed(true)
+        XCTAssertTrue(hud.isHUDCollapsed)
+
+        hud.setCollapsed(false)
+        XCTAssertFalse(hud.isHUDCollapsed)
+    }
 }

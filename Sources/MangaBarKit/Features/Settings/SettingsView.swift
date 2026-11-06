@@ -11,6 +11,7 @@ public struct SettingsView: View {
     @AppStorage("launchAtLogin") private var launchAtLogin: Bool = false
     @AppStorage("menuBarPopoverWidth") private var popoverWidth: Double = 420
     @AppStorage("menuBarPopoverHeight") private var popoverHeight: Double = 520
+    @AppStorage("menuBarDisplayMode") private var menuBarDisplayMode: String = "smart"
 
     @ObservedObject private var authManager = AuthenticationManager.shared
     @ObservedObject private var aniList = AniListTracker.shared
@@ -80,6 +81,34 @@ public struct SettingsView: View {
             Section("Global Hotkey") {
                 Toggle("Enable Global Hotkey (⌥⇧M)", isOn: $hotkeyManager.isEnabled)
                 Text("Press Option + Shift + M from any application to quickly toggle MangaBar.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+
+            Section("Desktop Floating Mini HUD") {
+                Toggle("Show Floating Mini HUD", isOn: Binding(
+                    get: { FloatingHUDManager.shared.isHUDVisible },
+                    set: { newValue in
+                        if newValue {
+                            FloatingHUDManager.shared.showHUD()
+                        } else {
+                            FloatingHUDManager.shared.hideHUD()
+                        }
+                    }
+                ))
+                Text("A compact, floating player on your desktop showing current reading progress and chapter controls.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+
+            Section("Menu Bar Appearance") {
+                Picker("Menu Bar Label", selection: $menuBarDisplayMode) {
+                    Text("Smart (Unread count or reading progress)").tag("smart")
+                    Text("Unread Count Badge Only").tag("unread")
+                    Text("Currently Reading Chapter (e.g. Ch. 120)").tag("reading")
+                    Text("Minimal (Icon Only)").tag("minimal")
+                }
+                Text("Customizes what is shown in the macOS menu bar next to the icon.")
                     .font(.caption)
                     .foregroundColor(.secondary)
             }

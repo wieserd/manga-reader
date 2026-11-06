@@ -65,7 +65,25 @@ public struct MenuBarView: View {
                 .buttonStyle(.plain)
                 .help("Open Main Window")
 
+                Button {
+                    FloatingHUDManager.shared.toggleHUD()
+                } label: {
+                    Image(systemName: FloatingHUDManager.shared.isHUDVisible ? "pip.fill" : "pip")
+                        .foregroundColor(FloatingHUDManager.shared.isHUDVisible ? .purple : .primary)
+                }
+                .buttonStyle(.plain)
+                .help(FloatingHUDManager.shared.isHUDVisible ? "Hide Desktop Mini HUD" : "Show Desktop Mini HUD")
+
                 Menu {
+                    Button {
+                        FloatingHUDManager.shared.toggleHUD()
+                    } label: {
+                        Label(
+                            FloatingHUDManager.shared.isHUDVisible ? "Hide Desktop Mini HUD" : "Show Desktop Mini HUD",
+                            systemImage: "pip"
+                        )
+                    }
+
                     Button {
                         onOpenSettings()
                     } label: {

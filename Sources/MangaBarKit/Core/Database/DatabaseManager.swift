@@ -135,6 +135,13 @@ public final class DatabaseManager: ObservableObject {
         return try? context.fetch(descriptor).first
     }
 
+    public func getChapters(mangaDexID: String) -> [ChapterEntity] {
+        let descriptor = FetchDescriptor<ChapterEntity>(
+            predicate: #Predicate { $0.mangaDexID == mangaDexID }
+        )
+        return (try? context.fetch(descriptor)) ?? []
+    }
+
     public func markChapterRead(chapterID: String, mangaDexID: String, isRead: Bool) {
         if let existing = getChapter(chapterID: chapterID) {
             existing.isRead = isRead
