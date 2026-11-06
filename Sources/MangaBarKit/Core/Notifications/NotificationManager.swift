@@ -12,13 +12,22 @@ public final class NotificationManager: NSObject, UNUserNotificationCenterDelega
     private let logger = Logger(subsystem: "com.mangabar.app", category: "NotificationManager")
     private var sentNotificationIds = Set<String>()
 
+    private var isTestEnvironment: Bool {
+        NSClassFromString("XCTestCase") != nil ||
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil ||
+        ProcessInfo.processInfo.processName.contains("Test") ||
+        Bundle.main.bundleIdentifier == nil
+    }
+
     public override init() {
         super.init()
+        guard !isTestEnvironment else { return }
         setupCategories()
         UNUserNotificationCenter.current().delegate = self
     }
 
     public func requestAuthorization() async -> Bool {
+        guard !isTestEnvironment else { return false }
         do {
             let options: UNAuthorizationOptions = [.alert, .badge, .sound]
             return try await UNUserNotificationCenter.current().requestAuthorization(options: options)

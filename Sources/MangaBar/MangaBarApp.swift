@@ -17,6 +17,9 @@ struct MangaBarApp: App {
                     WindowManager.shared.showSettingsWindow()
                 }
             )
+            .onOpenURL { url in
+                URLSchemeHandler.shared.handle(url: url)
+            }
         } label: {
             HStack(spacing: 4) {
                 Image(systemName: "book.pages")

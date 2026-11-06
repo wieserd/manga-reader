@@ -279,4 +279,35 @@ final class MangaBarTests: XCTestCase {
         XCTAssertTrue(url.lastPathComponent.contains("Frieren"))
         XCTAssertTrue(url.lastPathComponent.contains("Ch_1-5_5"))
     }
+
+    @MainActor
+    func testWidgetDataStorePayload() {
+        let store = WidgetDataStore.shared
+        let payload = WidgetDataPayload.placeholder
+        store.save(payload)
+
+        let loaded = store.load()
+        XCTAssertNotNil(loaded)
+        XCTAssertEqual(loaded?.currentlyReading?.mangaTitle, "Frieren: Beyond Journey's End")
+        XCTAssertEqual(loaded?.currentlyReading?.chapterNumber, "120")
+        XCTAssertEqual(loaded?.recentReads.count, 3)
+        XCTAssertEqual(loaded?.followedCount, 16)
+        XCTAssertEqual(loaded?.totalUnreadCount, 3)
+    }
+
+    @MainActor
+    func testURLSchemeHandlerDeepLinks() {
+        let readURL = URL(string: "mangabar://read?mangaId=test-m1&chapterId=test-c1")!
+        XCTAssertEqual(readURL.scheme, "mangabar")
+        XCTAssertEqual(readURL.host, "read")
+        
+        URLSchemeHandler.shared.handle(url: readURL)
+        XCTAssertEqual(AppConfiguration.shared.activeReader?.mangaId, "test-m1")
+        XCTAssertEqual(AppConfiguration.shared.activeReader?.chapter.id, "test-c1")
+
+        let searchURL = URL(string: "mangabar://search?q=Chainsaw")!
+        URLSchemeHandler.shared.handle(url: searchURL)
+        XCTAssertEqual(AppConfiguration.shared.activeSection, .search)
+        XCTAssertEqual(AppConfiguration.shared.searchQueryFromMenuBar, "Chainsaw")
+    }
 }

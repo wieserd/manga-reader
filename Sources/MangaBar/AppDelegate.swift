@@ -24,6 +24,15 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
             name: .openChapterRequested,
             object: nil
         )
+
+        // Initial sync of widget data for macOS Desktop / Notification Center widgets
+        DatabaseManager.shared.syncWidgets()
+    }
+
+    public func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls {
+            URLSchemeHandler.shared.handle(url: url)
+        }
     }
 
     @objc @MainActor private func handleOpenChapterNotification(_ notification: Notification) {

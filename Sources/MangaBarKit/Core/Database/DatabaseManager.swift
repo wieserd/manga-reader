@@ -232,6 +232,92 @@ public final class DatabaseManager: ObservableObject {
         // Also mark chapter as read if advanced
         markChapterRead(chapterID: chapterID, mangaDexID: mangaDexID, isRead: true)
         try? context.save()
+        syncWidgets()
+    }
+
+    public func syncWidgets() {
+        let latest = getLatestReadingSession()
+        let currentItem: WidgetReadingItem?
+        if let latest = latest {
+            let coverPath = WidgetDataStore.shared.localCoverPath(for: latest.mangaDexID)
+            currentItem = WidgetReadingItem(
+                mangaId: latest.mangaDexID,
+                mangaTitle: latest.mangaTitle,
+                chapterId: latest.chapterID,
+                chapterNumber: latest.chapterNumber ?? "1",
+                chapterTitle: latest.chapterTitle,
+                pageIndex: latest.pageIndex,
+                totalPages: 0,
+                coverLocalPath: coverPath,
+                coverURL: latest.coverURL?.absoluteString,
+                lastReadAt: latest.lastReadAt
+            )
+        } else {
+            currentItem = nil
+        }
+
+        var progressDesc = FetchDescriptor<ReadingProgressEntity>(
+            sortBy: [SortDescriptor(\.lastReadAt, order: .reverse)]
+        )
+        progressDesc.fetchLimit = 3
+        let progressList = (try? context.fetch(progressDesc)) ?? []
+        let recentReads: [WidgetReadingItem] = progressList.compactMap { p in
+            guard let m = getManga(mangaDexID: p.mangaDexID) else { return nil }
+            let ch = getChapter(chapterID: p.chapterID)
+            let coverPath = WidgetDataStore.shared.localCoverPath(for: p.mangaDexID)
+            return WidgetReadingItem(
+                mangaId: p.mangaDexID,
+                mangaTitle: m.title,
+                chapterId: p.chapterID,
+                chapterNumber: ch?.chapterNumber ?? "1",
+                chapterTitle: ch?.title,
+                pageIndex: p.pageIndex,
+                totalPages: 0,
+                coverLocalPath: coverPath,
+                coverURL: m.coverURL,
+                lastReadAt: p.lastReadAt
+            )
+        }
+
+        let mangaDesc = FetchDescriptor<MangaEntity>(
+            predicate: #Predicate { $0.isFollowed == true }
+        )
+        let followedManga = (try? context.fetch(mangaDesc)) ?? []
+
+        let chDesc = FetchDescriptor<ChapterEntity>(
+            predicate: #Predicate { $0.isUnread == true }
+        )
+        let unreadCount = (try? context.fetchCount(chDesc)) ?? 0
+
+        var unreadDesc = FetchDescriptor<ChapterEntity>(
+            predicate: #Predicate { $0.isUnread == true },
+            sortBy: [SortDescriptor(\.publishedAt, order: .reverse)]
+        )
+        unreadDesc.fetchLimit = 5
+        let recentUnread = (try? context.fetch(unreadDesc)) ?? []
+        let recentReleases: [WidgetReleaseItem] = recentUnread.compactMap { ch in
+            guard let m = getManga(mangaDexID: ch.mangaDexID) else { return nil }
+            let coverPath = WidgetDataStore.shared.localCoverPath(for: ch.mangaDexID)
+            return WidgetReleaseItem(
+                chapterId: ch.mangaDexChapterID,
+                mangaId: ch.mangaDexID,
+                mangaTitle: m.title,
+                chapterNumber: ch.chapterNumber ?? "1",
+                releaseDate: ch.publishedAt ?? Date(),
+                scanlationGroup: ch.scanlationGroupName,
+                coverLocalPath: coverPath
+            )
+        }
+
+        let payload = WidgetDataPayload(
+            currentlyReading: currentItem,
+            recentReads: recentReads,
+            recentReleases: recentReleases,
+            followedCount: followedManga.count,
+            totalUnreadCount: unreadCount,
+            lastUpdated: Date()
+        )
+        WidgetDataStore.shared.save(payload)
     }
 
     // MARK: - Collections Operations
