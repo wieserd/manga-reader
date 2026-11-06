@@ -7,8 +7,43 @@ public final class WindowManager: ObservableObject {
 
     private var mainWindowController: NSWindowController?
     private var settingsWindowController: NSWindowController?
+    private var splashWindowController: NSWindowController?
 
     public init() {}
+
+    public func showSplashHUD() {
+        guard splashWindowController == nil else { return }
+
+        let panel = NSPanel(
+            contentRect: NSRect(x: 0, y: 0, width: 400, height: 220),
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: false
+        )
+        panel.level = .floating
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.isMovableByWindowBackground = true
+        panel.center()
+
+        let splashView = SplashHUDView { [weak self] in
+            self?.closeSplashHUD()
+        }
+        let hosting = NSHostingController(rootView: splashView)
+        panel.contentViewController = hosting
+
+        let controller = NSWindowController(window: panel)
+        self.splashWindowController = controller
+
+        panel.orderFrontRegardless()
+    }
+
+    public func closeSplashHUD() {
+        splashWindowController?.window?.orderOut(nil)
+        splashWindowController?.window?.close()
+        splashWindowController = nil
+    }
 
     public func showMainWindow() {
         if let controller = mainWindowController, let window = controller.window {

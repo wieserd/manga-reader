@@ -6,6 +6,9 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         // Run as background accessory menu bar app (no Dock icon)
         NSApplication.shared.setActivationPolicy(.accessory)
 
+        // Show launch splash HUD with glowing violet design
+        WindowManager.shared.showSplashHUD()
+
         // Request notifications permission on start
         Task {
             _ = await NotificationManager.shared.requestAuthorization()
