@@ -5,10 +5,13 @@ public struct MenuBarView: View {
     @ObservedObject private var syncService = MangaSyncService.shared
     @ObservedObject private var appConfig = AppConfiguration.shared
     @ObservedObject private var db = DatabaseManager.shared
+    @AppStorage("menuBarPopoverWidth") private var popoverWidth: Double = 420
+    @AppStorage("menuBarPopoverHeight") private var popoverHeight: Double = 520
     @State private var quickSearchText = ""
     @State private var quickSearchResults: [Manga] = []
     @State private var quickSearchLocalResults: [Manga] = []
     @State private var isSearching = false
+    @State private var dragStartSize: CGSize = .zero
 
     public let onOpenMainWindow: () -> Void
     public let onOpenSettings: () -> Void
@@ -67,6 +70,30 @@ public struct MenuBarView: View {
                         onOpenSettings()
                     } label: {
                         Label("Preferences...", systemImage: "gearshape")
+                    }
+
+                    Menu("Window Size") {
+                        Button("Compact (360 × 440)") {
+                            popoverWidth = 360
+                            popoverHeight = 440
+                        }
+                        Button("Standard (420 × 520)") {
+                            popoverWidth = 420
+                            popoverHeight = 520
+                        }
+                        Button("Large (500 × 640)") {
+                            popoverWidth = 500
+                            popoverHeight = 640
+                        }
+                        Button("Expanded (580 × 740)") {
+                            popoverWidth = 580
+                            popoverHeight = 740
+                        }
+                        Divider()
+                        Button("Reset Size (Default)") {
+                            popoverWidth = 420
+                            popoverHeight = 520
+                        }
                     }
 
                     Button {
@@ -201,7 +228,7 @@ public struct MenuBarView: View {
                 }
                 .padding(.vertical, 6)
             }
-            .frame(maxHeight: 360)
+            .frame(maxHeight: .infinity)
 
             Divider()
 
@@ -239,12 +266,35 @@ public struct MenuBarView: View {
                 }
                 .buttonStyle(.plain)
                 .help("Quit MangaBar (Cmd+Q)")
+
+                // Drag resize handle at bottom-right corner
+                Image(systemName: "arrow.down.right")
+                    .font(.system(size: 8, weight: .bold))
+                    .foregroundColor(.secondary.opacity(0.5))
+                    .frame(width: 12, height: 12)
+                    .contentShape(Rectangle())
+                    .help("Drag to resize window")
+                    .gesture(
+                        DragGesture(minimumDistance: 1)
+                            .onChanged { value in
+                                if dragStartSize == .zero {
+                                    dragStartSize = CGSize(width: popoverWidth, height: popoverHeight)
+                                }
+                                let newW = max(340, min(650, dragStartSize.width + value.translation.width))
+                                let newH = max(420, min(800, dragStartSize.height + value.translation.height))
+                                popoverWidth = newW
+                                popoverHeight = newH
+                            }
+                            .onEnded { _ in
+                                dragStartSize = .zero
+                            }
+                    )
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             .background(Color(nsColor: .windowBackgroundColor))
         }
-        .frame(width: 360)
+        .frame(width: popoverWidth, height: popoverHeight)
     }
 
     private func jumpBackInCard(_ session: DatabaseManager.ResumeReadingInfo) -> some View {

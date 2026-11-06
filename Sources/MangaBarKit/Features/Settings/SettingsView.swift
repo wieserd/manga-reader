@@ -9,6 +9,8 @@ public struct SettingsView: View {
     @AppStorage("gridColumnsCount") private var columnsCount: Int = 5
     @AppStorage("notificationsEnabled") private var notificationsEnabled: Bool = true
     @AppStorage("launchAtLogin") private var launchAtLogin: Bool = false
+    @AppStorage("menuBarPopoverWidth") private var popoverWidth: Double = 420
+    @AppStorage("menuBarPopoverHeight") private var popoverHeight: Double = 520
 
     @ObservedObject private var authManager = AuthenticationManager.shared
     @ObservedObject private var aniList = AniListTracker.shared
@@ -78,6 +80,40 @@ public struct SettingsView: View {
             Section("Global Hotkey") {
                 Toggle("Enable Global Hotkey (⌥⇧M)", isOn: $hotkeyManager.isEnabled)
                 Text("Press Option + Shift + M from any application to quickly toggle MangaBar.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+
+            Section("Menu Bar Popover Size") {
+                HStack {
+                    Text("Current Dimensions:")
+                    Spacer()
+                    Text("\(Int(popoverWidth)) × \(Int(popoverHeight)) px")
+                        .foregroundColor(.secondary)
+                        .font(.system(.body, design: .monospaced))
+                }
+
+                HStack(spacing: 8) {
+                    Button("Compact") {
+                        popoverWidth = 360
+                        popoverHeight = 440
+                    }
+                    Button("Standard") {
+                        popoverWidth = 420
+                        popoverHeight = 520
+                    }
+                    Button("Large") {
+                        popoverWidth = 500
+                        popoverHeight = 640
+                    }
+                    Button("Expanded") {
+                        popoverWidth = 580
+                        popoverHeight = 740
+                    }
+                }
+                .controlSize(.small)
+
+                Text("Tip: You can also drag the bottom-right corner of the menu bar window to resize it to any custom size.")
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
