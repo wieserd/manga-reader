@@ -74,6 +74,51 @@ public final class WindowManager: ObservableObject {
         mainWindowController?.window?.close()
     }
 
+    public func toggleMainWindow() {
+        if let mainWindow = mainWindowController?.window, mainWindow.isVisible {
+            closeMainWindow()
+        } else {
+            showMainWindow()
+        }
+    }
+
+    public func toggleMenuBarExtra() {
+        // 1. Try finding statusItem button directly from window properties
+        for window in NSApp.windows {
+            if let statusItem = window.value(forKey: "statusItem") as? NSStatusItem {
+                statusItem.button?.performClick(nil)
+                return
+            }
+        }
+
+        // 2. Try finding NSStatusBarButton in any StatusBarWindow
+        for window in NSApp.windows {
+            let className = NSStringFromClass(type(of: window))
+            if className.contains("StatusBarWindow") {
+                if let button = findStatusBarButton(in: window.contentView) {
+                    button.performClick(nil)
+                    return
+                }
+            }
+        }
+
+        // 3. Fallback: Toggle main window
+        toggleMainWindow()
+    }
+
+    private func findStatusBarButton(in view: NSView?) -> NSButton? {
+        guard let view = view else { return nil }
+        if let button = view as? NSButton {
+            return button
+        }
+        for sub in view.subviews {
+            if let found = findStatusBarButton(in: sub) {
+                return found
+            }
+        }
+        return nil
+    }
+
     public func showSettingsWindow() {
         if let controller = settingsWindowController, let window = controller.window {
             window.makeKeyAndOrderFront(nil)

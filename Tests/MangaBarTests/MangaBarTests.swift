@@ -225,4 +225,16 @@ final class MangaBarTests: XCTestCase {
         XCTAssertFalse(vm.hasNextChapter)
         XCTAssertEqual(vm.previousChapter?.id, "c2_5")
     }
+
+    @MainActor
+    func testGlobalHotkeyManager() {
+        let manager = GlobalHotkeyManager.shared
+        XCTAssertTrue(manager.isEnabled)
+
+        manager.setEnabled(false)
+        XCTAssertFalse(manager.isEnabled)
+
+        manager.setEnabled(true)
+        XCTAssertTrue(manager.isEnabled)
+    }
 }

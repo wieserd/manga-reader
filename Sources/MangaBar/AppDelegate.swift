@@ -9,6 +9,9 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         // Show launch splash HUD with glowing violet design
         WindowManager.shared.showSplashHUD()
 
+        // Setup global hotkey (⌥⇧M)
+        GlobalHotkeyManager.shared.setup()
+
         // Request notifications permission on start
         Task {
             _ = await NotificationManager.shared.requestAuthorization()

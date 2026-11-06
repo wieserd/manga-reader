@@ -17,6 +17,7 @@
 ## Features
 
 - 🏮 **Native Menu Bar Experience**: Fast, lightweight popover with unread chapter release badges and instant search.
+- ⌨️ **Global macOS Hotkey (`⌥⇧M`)**: Toggle MangaBar from anywhere in macOS instantly using Option + Shift + M, requiring zero Accessibility permissions.
 - 💜 **Glowing Launch HUD**: A sleek, dark-violet glowing onboarding HUD popup on start that auto-dismisses after 3 seconds (or instantly on click) to guide you to the menu bar.
 - ⚡️ **"Jump Back In" Quick Resume Card**: Instant 1-click continuation of your latest reading session directly from the Menu Bar popover, complete with cover artwork and exact page position.
 - 🏷️ **Interactive Tag & Creator Discovery**: Click any genre/theme tag badge or author/artist name on any manga detail page to immediately run an in-app filter search.
@@ -100,14 +101,15 @@ On first launch, you will see a violet glowing launch HUD welcoming you and poin
   - Select **Quit MangaBar** from the `...` header menu (or press **⌘Q**), or
   - Click **Quit MangaBar** in Preferences.
 
-### Keyboard Shortcuts in Reader
+### Keyboard Shortcuts
 
-| Key | Action |
-|---|---|
-| **Right Arrow** | Advance page (in Right-to-Left manga mode) / Previous page (in LTR mode) |
-| **Left Arrow** | Previous page (in Right-to-Left manga mode) / Advance page (in LTR mode) |
-| **Space** | Advance to next page (or trigger Next Chapter when at chapter end) |
-| **Esc** | Close reader window |
+| Shortcut | Scope | Action |
+|---|---|---|
+| **⌥⇧M** (`Option + Shift + M`) | **System-Wide** | Toggle MangaBar Menu Bar Popover / Window |
+| **Right Arrow** | Reader | Advance page (in Right-to-Left manga mode) / Previous page (in LTR mode) |
+| **Left Arrow** | Reader | Previous page (in Right-to-Left manga mode) / Advance page (in LTR mode) |
+| **Space** | Reader | Advance to next page (or trigger Next Chapter when at chapter end) |
+| **Esc** | Reader | Close reader window |
 
 ---
 

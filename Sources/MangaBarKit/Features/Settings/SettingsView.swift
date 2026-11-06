@@ -12,6 +12,7 @@ public struct SettingsView: View {
 
     @ObservedObject private var authManager = AuthenticationManager.shared
     @ObservedObject private var aniList = AniListTracker.shared
+    @ObservedObject private var hotkeyManager = GlobalHotkeyManager.shared
     @State private var cacheSizeBytes: Int64 = 0
     @State private var apiKeyInput: String = ""
     @State private var usernameInput: String = ""
@@ -72,6 +73,13 @@ public struct SettingsView: View {
                     Text("5 Columns (Standard)").tag(5)
                     Text("6 Columns (Compact)").tag(6)
                 }
+            }
+
+            Section("Global Hotkey") {
+                Toggle("Enable Global Hotkey (⌥⇧M)", isOn: $hotkeyManager.isEnabled)
+                Text("Press Option + Shift + M from any application to quickly toggle MangaBar.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
             }
 
             Section("About MangaBar") {
