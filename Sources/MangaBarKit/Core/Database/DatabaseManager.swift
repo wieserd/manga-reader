@@ -45,6 +45,24 @@ public final class DatabaseManager: ObservableObject {
         return try? context.fetch(descriptor).first
     }
 
+    public func searchLocalManga(query: String) -> [Manga] {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return [] }
+
+        let descriptor = FetchDescriptor<MangaEntity>(
+            sortBy: [SortDescriptor(\.lastUpdated, order: .reverse)]
+        )
+        guard let allEntities = try? context.fetch(descriptor) else { return [] }
+
+        return allEntities
+            .filter { entity in
+                entity.title.localizedCaseInsensitiveContains(trimmed) ||
+                (entity.author?.localizedCaseInsensitiveContains(trimmed) == true) ||
+                (entity.artist?.localizedCaseInsensitiveContains(trimmed) == true)
+            }
+            .map { $0.toDomain() }
+    }
+
     public func saveOrUpdateManga(from domain: Manga, readingStatus: ReadingStatus? = nil, isFollowed: Bool? = nil) -> MangaEntity {
         if let existing = getManga(mangaDexID: domain.id) {
             existing.title = domain.title

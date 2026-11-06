@@ -145,7 +145,7 @@ public struct MangaSearchView: View {
                     Divider()
 
                     // Results
-                    if let error = viewModel.errorMessage {
+                    if let error = viewModel.errorMessage, viewModel.localResults.isEmpty {
                         VStack(spacing: 12) {
                             Image(systemName: "exclamationmark.triangle")
                                 .font(.largeTitle)
@@ -155,7 +155,7 @@ public struct MangaSearchView: View {
                                 .foregroundColor(.secondary)
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    } else if viewModel.searchResults.isEmpty && !viewModel.isLoading {
+                    } else if viewModel.searchResults.isEmpty && viewModel.localResults.isEmpty && !viewModel.isLoading {
                         if viewModel.searchQuery.isEmpty {
                             VStack(spacing: 12) {
                                 Image(systemName: "sparkles")
@@ -182,10 +182,59 @@ public struct MangaSearchView: View {
                     } else {
                         ScrollView {
                             let gridLayout = Array(repeating: GridItem(.flexible(), spacing: 16), count: max(2, columnsCount))
-                            LazyVGrid(columns: gridLayout, spacing: 16) {
-                                ForEach(viewModel.searchResults) { manga in
-                                    MangaCardView(manga: manga) {
-                                        selectedManga = manga
+                            VStack(alignment: .leading, spacing: 20) {
+                                // 1. Instant Local Library Matches (0ms)
+                                if !viewModel.localResults.isEmpty {
+                                    VStack(alignment: .leading, spacing: 12) {
+                                        HStack(spacing: 6) {
+                                            Image(systemName: "books.vertical.fill")
+                                                .foregroundColor(.accentColor)
+                                            Text("In Your Library (\(viewModel.localResults.count))")
+                                                .font(.headline)
+                                            Spacer()
+                                            Text("Instant Local Match")
+                                                .font(.caption2.bold())
+                                                .foregroundColor(.accentColor)
+                                                .padding(.horizontal, 6)
+                                                .padding(.vertical, 2)
+                                                .background(Color.accentColor.opacity(0.12))
+                                                .cornerRadius(6)
+                                        }
+
+                                        LazyVGrid(columns: gridLayout, spacing: 16) {
+                                            ForEach(viewModel.localResults) { manga in
+                                                MangaCardView(manga: manga) {
+                                                    selectedManga = manga
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    if !viewModel.filteredRemoteResults.isEmpty {
+                                        Divider()
+                                            .padding(.vertical, 4)
+                                    }
+                                }
+
+                                // 2. MangaDex Remote Discovery Results
+                                if !viewModel.filteredRemoteResults.isEmpty {
+                                    VStack(alignment: .leading, spacing: 12) {
+                                        if !viewModel.localResults.isEmpty {
+                                            HStack(spacing: 6) {
+                                                Image(systemName: "globe")
+                                                    .foregroundColor(.secondary)
+                                                Text("Discover on MangaDex (\(viewModel.filteredRemoteResults.count))")
+                                                    .font(.headline)
+                                            }
+                                        }
+
+                                        LazyVGrid(columns: gridLayout, spacing: 16) {
+                                            ForEach(viewModel.filteredRemoteResults) { manga in
+                                                MangaCardView(manga: manga) {
+                                                    selectedManga = manga
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }

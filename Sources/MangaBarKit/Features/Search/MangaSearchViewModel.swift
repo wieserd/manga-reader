@@ -5,9 +5,16 @@ import Combine
 public final class MangaSearchViewModel: ObservableObject {
     @Published public var searchQuery: String = ""
     @Published public private(set) var searchResults: [Manga] = []
+    @Published public private(set) var localResults: [Manga] = []
     @Published public private(set) var isLoading: Bool = false
     @Published public private(set) var errorMessage: String?
     @Published public var searchHistory: [String] = []
+
+    public var filteredRemoteResults: [Manga] {
+        searchResults.filter { remote in
+            !localResults.contains(where: { $0.id == remote.id })
+        }
+    }
 
     // Filter properties
     @Published public var selectedSortOrder: String = "latestUploadedChapter"
@@ -17,13 +24,23 @@ public final class MangaSearchViewModel: ObservableObject {
 
     private var currentSearchTask: Task<Void, Never>?
     private var cancellables = Set<AnyCancellable>()
-    private let apiClient = MangaDexAPIClient.shared
+    private let apiClient: MangaDexAPIClient
+    private let db: DatabaseManager
     private let historyKey = "mangabar_search_history"
 
-    public init() {
+    public init(db: DatabaseManager = .shared, apiClient: MangaDexAPIClient = .shared) {
+        self.db = db
+        self.apiClient = apiClient
         self.searchHistory = UserDefaults.standard.stringArray(forKey: historyKey) ?? []
 
-        // Debounce search query input by 400ms
+        // Instant 0ms local library search
+        $searchQuery
+            .sink { [weak self] query in
+                self?.performLocalSearch(query: query)
+            }
+            .store(in: &cancellables)
+
+        // Debounce remote search query input by 400ms
         $searchQuery
             .debounce(for: .milliseconds(400), scheduler: DispatchQueue.main)
             .removeDuplicates()
@@ -31,6 +48,15 @@ public final class MangaSearchViewModel: ObservableObject {
                 self?.performSearch(query: query)
             }
             .store(in: &cancellables)
+    }
+
+    private func performLocalSearch(query: String) {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            localResults = []
+        } else {
+            localResults = db.searchLocalManga(query: trimmed)
+        }
     }
 
     public func searchByTag(_ tag: MangaTag) {

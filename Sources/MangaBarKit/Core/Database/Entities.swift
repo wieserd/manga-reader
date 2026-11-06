@@ -56,6 +56,25 @@ public final class MangaEntity {
         get { ReadingStatus(rawValue: readingStatusRaw) ?? .following }
         set { readingStatusRaw = newValue.rawValue }
     }
+
+    public func toDomain() -> Manga {
+        Manga(
+            id: mangaDexID,
+            title: title,
+            alternativeTitles: [],
+            description: descriptionText ?? "",
+            coverFileName: nil,
+            coverURL: coverURL.flatMap { URL(string: $0) },
+            authorId: nil,
+            author: author,
+            artistId: nil,
+            artist: artist,
+            status: status,
+            contentRating: contentRating,
+            originalLanguage: originalLanguage,
+            lastUpdated: lastUpdated
+        )
+    }
 }
 
 @Model

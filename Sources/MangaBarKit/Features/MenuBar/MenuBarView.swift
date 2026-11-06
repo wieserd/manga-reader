@@ -7,6 +7,7 @@ public struct MenuBarView: View {
     @ObservedObject private var db = DatabaseManager.shared
     @State private var quickSearchText = ""
     @State private var quickSearchResults: [Manga] = []
+    @State private var quickSearchLocalResults: [Manga] = []
     @State private var isSearching = false
 
     public let onOpenMainWindow: () -> Void
@@ -103,6 +104,16 @@ public struct MenuBarView: View {
                 TextField("Quick search...", text: $quickSearchText)
                     .textFieldStyle(.plain)
                     .font(.caption)
+                    .onChange(of: quickSearchText) {
+                        let trimmed = quickSearchText.trimmingCharacters(in: .whitespacesAndNewlines)
+                        if trimmed.isEmpty {
+                            quickSearchLocalResults = []
+                            quickSearchResults = []
+                        } else {
+                            // Instant local match (0ms)
+                            quickSearchLocalResults = db.searchLocalManga(query: trimmed)
+                        }
+                    }
                     .onSubmit {
                         performQuickSearch()
                     }
@@ -111,6 +122,7 @@ public struct MenuBarView: View {
                     Button {
                         quickSearchText = ""
                         quickSearchResults = []
+                        quickSearchLocalResults = []
                     } label: {
                         Image(systemName: "xmark.circle.fill")
                             .foregroundColor(.secondary)
@@ -133,7 +145,7 @@ public struct MenuBarView: View {
             Divider()
 
             // Jump Back In (Latest Reading Session)
-            if quickSearchResults.isEmpty, let session = db.getLatestReadingSession() {
+            if quickSearchText.isEmpty, let session = db.getLatestReadingSession() {
                 jumpBackInCard(session)
                 Divider()
             }
@@ -141,8 +153,28 @@ public struct MenuBarView: View {
             // Content List (Updates or Search Results)
             ScrollView {
                 VStack(spacing: 8) {
+                    // 1. In Your Library (Instant Local Matches)
+                    if !quickSearchLocalResults.isEmpty {
+                        HStack {
+                            Text("In Your Library")
+                                .font(.caption.bold())
+                                .foregroundColor(.secondary)
+                            Spacer()
+                            Text("Instant Match")
+                                .font(.system(size: 9, weight: .bold))
+                                .foregroundColor(.accentColor)
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.top, 4)
+
+                        ForEach(quickSearchLocalResults.prefix(3)) { manga in
+                            mangaSearchRow(manga)
+                        }
+                    }
+
+                    // 2. MangaDex Discovery
                     if !quickSearchResults.isEmpty {
-                        Text("Search Results")
+                        Text(quickSearchLocalResults.isEmpty ? "Search Results" : "MangaDex Discovery")
                             .font(.caption.bold())
                             .foregroundColor(.secondary)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -152,7 +184,7 @@ public struct MenuBarView: View {
                         ForEach(quickSearchResults.prefix(5)) { manga in
                             mangaSearchRow(manga)
                         }
-                    } else if !syncService.recentUpdates.isEmpty {
+                    } else if quickSearchText.isEmpty && !syncService.recentUpdates.isEmpty {
                         Text("Recent Updates")
                             .font(.caption.bold())
                             .foregroundColor(.secondary)
@@ -342,15 +374,24 @@ public struct MenuBarView: View {
     }
 
     private func performQuickSearch() {
-        guard !quickSearchText.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        let trimmed = quickSearchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            quickSearchResults = []
+            quickSearchLocalResults = []
+            return
+        }
+
+        quickSearchLocalResults = db.searchLocalManga(query: trimmed)
         isSearching = true
         Task {
             do {
                 let results = try await MangaDexAPIClient.shared.searchManga(
-                    query: quickSearchText,
+                    query: trimmed,
                     limit: 5
                 )
-                self.quickSearchResults = results
+                self.quickSearchResults = results.filter { remote in
+                    !self.quickSearchLocalResults.contains(where: { $0.id == remote.id })
+                }
                 self.isSearching = false
             } catch {
                 self.isSearching = false

@@ -237,4 +237,34 @@ final class MangaBarTests: XCTestCase {
         manager.setEnabled(true)
         XCTAssertTrue(manager.isEnabled)
     }
+
+    @MainActor
+    func testInstantLocalSearch() {
+        let db = DatabaseManager(inMemory: true)
+        let manga1 = Manga(id: "m-berserk", title: "Berserk", author: "Kentarou Miura")
+        let manga2 = Manga(id: "m-frieren", title: "Sousou no Frieren", author: "Kanehito Yamada")
+        let manga3 = Manga(id: "m-chainsaw", title: "Chainsaw Man", author: "Tatsuki Fujimoto")
+
+        _ = db.saveOrUpdateManga(from: manga1, readingStatus: .reading)
+        _ = db.saveOrUpdateManga(from: manga2, readingStatus: .following)
+        _ = db.saveOrUpdateManga(from: manga3, readingStatus: .planToRead)
+
+        let results1 = db.searchLocalManga(query: "Berserk")
+        XCTAssertEqual(results1.count, 1)
+        XCTAssertEqual(results1.first?.id, "m-berserk")
+
+        let results2 = db.searchLocalManga(query: "frier")
+        XCTAssertEqual(results2.count, 1)
+        XCTAssertEqual(results2.first?.id, "m-frieren")
+
+        let results3 = db.searchLocalManga(query: "Fujimoto")
+        XCTAssertEqual(results3.count, 1)
+        XCTAssertEqual(results3.first?.id, "m-chainsaw")
+
+        let resultsEmpty = db.searchLocalManga(query: "   ")
+        XCTAssertTrue(resultsEmpty.isEmpty)
+
+        let resultsNone = db.searchLocalManga(query: "Naruto")
+        XCTAssertTrue(resultsNone.isEmpty)
+    }
 }
