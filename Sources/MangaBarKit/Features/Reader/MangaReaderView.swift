@@ -10,12 +10,18 @@ public struct MangaReaderView: View {
         chapter: Chapter,
         mangaTitle: String,
         mangaId: String,
+        chapters: [Chapter] = [],
         onClose: @escaping () -> Void,
         onNextChapter: (() -> Void)? = nil,
         onPreviousChapter: (() -> Void)? = nil
     ) {
         _viewModel = StateObject(
-            wrappedValue: ReaderViewModel(chapter: chapter, mangaTitle: mangaTitle, mangaId: mangaId)
+            wrappedValue: ReaderViewModel(
+                chapter: chapter,
+                mangaTitle: mangaTitle,
+                mangaId: mangaId,
+                chapters: chapters
+            )
         )
         self.onClose = onClose
         self.onNextChapter = onNextChapter
@@ -90,8 +96,8 @@ public struct MangaReaderView: View {
                     ReaderControlsView(
                         viewModel: viewModel,
                         onClose: onClose,
-                        onNextChapter: onNextChapter,
-                        onPreviousChapter: onPreviousChapter
+                        onNextChapter: { triggerNextChapter() },
+                        onPreviousChapter: { triggerPreviousChapter() }
                     )
                     .transition(.opacity)
                 }
@@ -106,22 +112,22 @@ public struct MangaReaderView: View {
         .focusable()
         .onKeyPress(.leftArrow) {
             if viewModel.readingDirection == "rtl" {
-                viewModel.nextPage()
+                advanceForward()
             } else {
-                viewModel.previousPage()
+                advanceBackward()
             }
             return .handled
         }
         .onKeyPress(.rightArrow) {
             if viewModel.readingDirection == "rtl" {
-                viewModel.previousPage()
+                advanceBackward()
             } else {
-                viewModel.nextPage()
+                advanceForward()
             }
             return .handled
         }
         .onKeyPress(.space) {
-            viewModel.nextPage()
+            advanceForward()
             return .handled
         }
         .onKeyPress(.escape) {
@@ -130,6 +136,35 @@ public struct MangaReaderView: View {
         }
         .task {
             await viewModel.loadPages()
+            await viewModel.loadChaptersIfNeeded()
+        }
+    }
+
+    private func advanceForward() {
+        if viewModel.isAtEndOfChapter {
+            triggerNextChapter()
+        } else {
+            viewModel.nextPage()
+        }
+    }
+
+    private func advanceBackward() {
+        viewModel.previousPage()
+    }
+
+    private func triggerNextChapter() {
+        if let onNextChapter = onNextChapter {
+            onNextChapter()
+        } else if viewModel.hasNextChapter {
+            viewModel.goToNextChapter()
+        }
+    }
+
+    private func triggerPreviousChapter() {
+        if let onPreviousChapter = onPreviousChapter {
+            onPreviousChapter()
+        } else if viewModel.hasPreviousChapter {
+            viewModel.goToPreviousChapter()
         }
     }
 
@@ -143,6 +178,39 @@ public struct MangaReaderView: View {
                         PageView(page: page, isZoomed: viewModel.isZoomed)
                             .frame(maxWidth: .infinity)
                     }
+
+                    // Seamless Next Chapter Transition Card at end of scroll
+                    VStack(spacing: 16) {
+                        Divider()
+                            .background(Color.white.opacity(0.2))
+                            .padding(.vertical, 24)
+
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 36))
+                            .foregroundColor(.green)
+
+                        Text("End of \(viewModel.chapter.displayTitle)")
+                            .font(.headline)
+                            .foregroundColor(.white)
+
+                        if viewModel.hasNextChapter || onNextChapter != nil {
+                            Button {
+                                triggerNextChapter()
+                            } label: {
+                                let nextTitle = viewModel.nextChapter.map { "Read Next: \($0.displayTitle)" } ?? "Next Chapter"
+                                Label(nextTitle, systemImage: "arrow.down.circle.fill")
+                                    .font(.headline)
+                                    .padding(.horizontal, 20)
+                                    .padding(.vertical, 10)
+                            }
+                            .buttonStyle(.borderedProminent)
+                        } else {
+                            Text("You've reached the latest chapter!")
+                                .font(.subheadline)
+                                .foregroundColor(.white.opacity(0.7))
+                        }
+                    }
+                    .padding(.bottom, 60)
                 }
             }
 
@@ -169,7 +237,7 @@ public struct MangaReaderView: View {
             }
             .contentShape(Rectangle())
             .onTapGesture {
-                viewModel.nextPage()
+                advanceForward()
             }
 
         default: // Single
@@ -177,7 +245,7 @@ public struct MangaReaderView: View {
                 PageView(page: viewModel.pages[viewModel.currentPageIndex], isZoomed: viewModel.isZoomed)
                     .contentShape(Rectangle())
                     .onTapGesture {
-                        viewModel.nextPage()
+                        advanceForward()
                     }
             }
         }
@@ -194,11 +262,12 @@ public struct MangaReaderView: View {
                 .foregroundColor(.white)
 
             HStack(spacing: 16) {
-                if let onNextChapter = onNextChapter {
+                if viewModel.hasNextChapter || onNextChapter != nil {
                     Button {
-                        onNextChapter()
+                        triggerNextChapter()
                     } label: {
-                        Label("Next Chapter", systemImage: "arrow.right.circle.fill")
+                        let nextTitle = viewModel.nextChapter.map { "Next: \($0.displayTitle)" } ?? "Next Chapter"
+                        Label(nextTitle, systemImage: "arrow.right.circle.fill")
                             .font(.headline)
                             .padding(.horizontal, 16)
                             .padding(.vertical, 8)

@@ -85,6 +85,7 @@ public struct MainWindowView: View {
                 chapter: readerPresentation.chapter,
                 mangaTitle: readerPresentation.mangaTitle,
                 mangaId: readerPresentation.mangaId,
+                chapters: readerPresentation.chapters,
                 onClose: {
                     appConfig.activeReader = nil
                 }

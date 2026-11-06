@@ -41,12 +41,14 @@ public struct ReaderPresentation: Identifiable, Hashable, Sendable {
     public let chapter: Chapter
     public let mangaTitle: String
     public let mangaId: String
+    public let chapters: [Chapter]
 
-    public init(chapter: Chapter, mangaTitle: String, mangaId: String) {
+    public init(chapter: Chapter, mangaTitle: String, mangaId: String, chapters: [Chapter] = []) {
         self.id = chapter.id
         self.chapter = chapter
         self.mangaTitle = mangaTitle
         self.mangaId = mangaId
+        self.chapters = chapters
     }
 }
 
@@ -128,8 +130,8 @@ public final class AppConfiguration: ObservableObject {
         WindowManager.shared.showMainWindow()
     }
 
-    public func openReader(chapter: Chapter, mangaTitle: String, mangaId: String) {
-        self.activeReader = ReaderPresentation(chapter: chapter, mangaTitle: mangaTitle, mangaId: mangaId)
+    public func openReader(chapter: Chapter, mangaTitle: String, mangaId: String, chapters: [Chapter] = []) {
+        self.activeReader = ReaderPresentation(chapter: chapter, mangaTitle: mangaTitle, mangaId: mangaId, chapters: chapters)
         WindowManager.shared.showMainWindow()
     }
 }

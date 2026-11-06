@@ -110,10 +110,11 @@ public struct ReaderControlsView: View {
                         Text("Prev Ch.")
                     }
                     .buttonStyle(.plain)
-                    .foregroundColor(.white)
+                    .foregroundColor(viewModel.hasPreviousChapter ? .white : .white.opacity(0.3))
                     .padding(8)
                     .background(.ultraThinMaterial)
                     .cornerRadius(6)
+                    .disabled(!viewModel.hasPreviousChapter)
                 }
 
                 Button(action: {
@@ -176,10 +177,11 @@ public struct ReaderControlsView: View {
                         Image(systemName: "forward.fill")
                     }
                     .buttonStyle(.plain)
-                    .foregroundColor(.white)
+                    .foregroundColor(viewModel.hasNextChapter ? .white : .white.opacity(0.3))
                     .padding(8)
                     .background(.ultraThinMaterial)
                     .cornerRadius(6)
+                    .disabled(!viewModel.hasNextChapter)
                 }
 
                 // MangaDex Attribution link (Acceptable Use Policy requirement)
