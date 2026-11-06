@@ -16,13 +16,15 @@
 
 ## Features
 
-- 🏮 **Native Menu Bar Experience**: Fast, lightweight popover with unread chapter badges and quick search.
-- ⚡️ **Pure Background Utility**: Runs as an agent (`LSUIElement = true`) with no Dock icon. Windows open on demand when reading or browsing.
-- 🔍 **Search & Discovery**: Debounced title and author search with suggestions, history, content filters, and MangaDex trending titles.
-- 📚 **Personal Library & Collections**: Categorize manga by reading status (*Reading, Following, Plan to Read, Completed, On Hold, Dropped*) and create custom collections with local persistence powered by **SwiftData**.
+- 🏮 **Native Menu Bar Experience**: Fast, lightweight popover with unread chapter release badges and instant search.
+- 💜 **Glowing Launch HUD**: A sleek, dark-violet glowing onboarding HUD popup on start that auto-dismisses after 3 seconds (or instantly on click) to guide you to the menu bar.
+- ⚡️ **"Jump Back In" Quick Resume Card**: Instant 1-click continuation of your latest reading session directly from the Menu Bar popover, complete with cover artwork and exact page position.
+- 🏷️ **Interactive Tag & Creator Discovery**: Click any genre/theme tag badge or author/artist name on any manga detail page to immediately run an in-app filter search.
+- 📚 **Personal Library & Auto-Categorization**: Categorize manga by reading status (*Reading, Following, Plan to Read, Completed, On Hold, Dropped*) and create custom collections with local persistence powered by **SwiftData**. Clicking "Start Reading" or "Continue Reading" automatically transitions the title into the *Reading* section.
 - 📖 **Native SwiftUI Reader**:
   - **Reading Modes**: Single Page, Double Page (spread), and Vertical Webtoon scrolling.
   - **Reading Directions**: Right-to-Left (traditional manga) and Left-to-Right.
+  - **Continuous Seamless Chapter Transitions**: Reaching the final page or pressing Space/Arrows at the end of a chapter seamlessly transitions into the next chronological chapter without closing or reopening the reader.
   - **Auto-hiding Controls**: Immersive reading with keyboard navigation (Arrow keys, Space to advance, Esc to close).
   - **Reading Progress**: Remembers your last read page and chapter automatically.
 - 📥 **Offline Chapter Downloads**: Download full chapters for offline reading (flights, travel, or slow connections) with dedicated storage tracking and management in the *Downloads* sidebar section.
@@ -44,24 +46,47 @@
 
 ## Installation & Building
 
-### 1. Build the Release Application Bundle
+### Option 1: Download Prebuilt Release (Recommended)
 
-Clone or navigate to the repository, then run the automated build script:
+Prebuilt binaries are automatically compiled and packaged by GitHub Actions:
+
+1. Go to the [**Releases**](https://github.com/wieserd/manga-reader/releases) page of the repository.
+2. Download the latest `MangaBar.zip` asset.
+3. Unzip the file and move `MangaBar.app` into your `/Applications` or `~/Downloads` folder.
+4. Launch `MangaBar.app`.
+
+---
+
+### Option 2: Build from Source
+
+You can build and package `MangaBar.app` locally using the automated build script:
 
 ```bash
 cd MangaBar
 ./bundle_app.sh
 ```
 
-This compiles a release binary and packages `MangaBar.app` with proper macOS bundle properties and background agent configuration.
+This compiles a production release binary (`swift build -c release --disable-sandbox`), structures the `MangaBar.app` bundle directory, installs the high-resolution `AppIcon.icns`, and generates the `Info.plist` with background agent settings (`LSUIElement = true`).
 
-### 2. Launching MangaBar
+#### Generating the App Icon (Optional)
+
+The application icon is derived from the official banner artwork using a Python utility:
+
+```bash
+python3 scripts/generate_app_icon.py
+```
+
+This script uses Pillow (`PIL`) to crop the glowing squircle, apply Apple's continuous corner curvature (~22.37% radius), generate standard macOS drop shadows, and run `iconutil` to produce the multi-resolution `assets/AppIcon.icns` bundle (16x16 up to 1024x1024 Retina).
+
+---
+
+### Launching MangaBar
 
 ```bash
 open MangaBar.app
 ```
 
-The app will appear in your top macOS menu bar (`book.pages` icon).
+On first launch, you will see a violet glowing launch HUD welcoming you and pointing out the `book.pages` icon in your top macOS menu bar.
 
 ---
 
@@ -81,14 +106,14 @@ The app will appear in your top macOS menu bar (`book.pages` icon).
 |---|---|
 | **Right Arrow** | Advance page (in Right-to-Left manga mode) / Previous page (in LTR mode) |
 | **Left Arrow** | Previous page (in Right-to-Left manga mode) / Advance page (in LTR mode) |
-| **Space** | Advance to next page |
-| **Esc** | Close reader |
+| **Space** | Advance to next page (or trigger Next Chapter when at chapter end) |
+| **Esc** | Close reader window |
 
 ---
 
 ## Running Automated Tests
 
-MangaBar includes unit tests covering API request construction, JSON decoding, model mapping, SwiftData database persistence, rate limiter throttling, and image caching:
+MangaBar includes unit tests covering API request construction, JSON decoding, model mapping, SwiftData database persistence, rate limiter throttling, chapter transitions, and image caching:
 
 ```bash
 swift test --disable-sandbox
@@ -101,11 +126,17 @@ swift test --disable-sandbox
 ```text
 MangaBar/
 ├── Package.swift
-├── bundle_app.sh
+├── bundle_app.sh                          # Automated release bundle packager
+├── assets/
+│   ├── banner.jpg                         # Official project banner
+│   ├── AppIcon.png                        # High-resolution master icon
+│   └── AppIcon.icns                       # Multi-resolution macOS icon bundle
+├── scripts/
+│   └── generate_app_icon.py               # Python icon extraction & iconutil generator
 ├── Sources/
 │   ├── MangaBar/                          # Executable Target
 │   │   ├── MangaBarApp.swift              # MenuBarExtra main scene
-│   │   └── AppDelegate.swift              # Lifecycle & Notification handling
+│   │   └── AppDelegate.swift              # Lifecycle, Launch HUD & Notification handling
 │   │
 │   └── MangaBarKit/                       # Core Library Target
 │       ├── Models/                        # Domain models & MangaDex DTOs
@@ -118,11 +149,12 @@ MangaBar/
 │       │   └── Synchronization/           # MangaSyncService background updates
 │       │
 │       ├── Features/
-│       │   ├── MenuBar/                   # MenuBar popover view & quick search
+│       │   ├── Splash/                    # Glowing Violet Launch Screen HUD
+│       │   ├── MenuBar/                   # MenuBar popover view & "Jump Back In" card
 │       │   ├── Dashboard/                 # Dashboard & MainWindow navigation
-│       │   ├── Search/                    # Search UI & debounced ViewModel
+│       │   ├── Search/                    # Search UI & debounced tag/author filter
 │       │   ├── Library/                   # Library views, detail pages, collections
-│       │   ├── Reader/                    # Native reader, controls, & page renderer
+│       │   ├── Reader/                    # Native reader, continuous transitions & controls
 │       │   └── Settings/                  # Preferences tabs
 │       │
 │       └── App/                           # AppConfiguration & WindowManager
@@ -130,6 +162,15 @@ MangaBar/
 └── Tests/
     └── MangaBarTests/                     # Comprehensive test suite
 ```
+
+---
+
+## CI / CD & Automated Releases
+
+The repository contains two GitHub Actions workflows configured in `.github/workflows/`:
+
+1. **`ci.yml`**: Runs on every push and pull request to `main`/`master`, validating compilation and running the full unit test suite on `macos-latest`.
+2. **`release.yml`**: Triggers on tag pushes (e.g. `v1.0.0`) or manual workflow dispatch. It runs `./bundle_app.sh`, packages `MangaBar.zip`, and automatically attaches the release zip to the GitHub Release.
 
 ---
 
