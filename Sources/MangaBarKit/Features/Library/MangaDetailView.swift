@@ -13,6 +13,7 @@ public struct MangaDetailView: View {
     @State private var chaptersError: String?
     @State private var selectedTab: Int = 0 // 0: Chapters, 1: Info & Tags
     @State private var showCollectionSheet = false
+    @State private var showPDFExportSheet = false
     @State private var selectedLanguageFilter: String = "preferred"
 
     public init(manga: Manga, onBack: @escaping () -> Void) {
@@ -248,6 +249,16 @@ public struct MangaDetailView: View {
 
                         Spacer()
 
+                        Button {
+                            showPDFExportSheet = true
+                        } label: {
+                            Label("Create PDF", systemImage: "doc.text.fill")
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                        .disabled(chapters.isEmpty)
+                        .help("Compile up to 10 chapters into a downloadable PDF in your Downloads folder")
+
                         // Multi-language filter menu
                         Menu {
                             Button {
@@ -355,6 +366,9 @@ public struct MangaDetailView: View {
         }
         .sheet(isPresented: $showCollectionSheet) {
             AddToCollectionSheet(mangaDexID: manga.id)
+        }
+        .sheet(isPresented: $showPDFExportSheet) {
+            CreatePDFSheet(manga: manga, chapters: chapters)
         }
     }
 

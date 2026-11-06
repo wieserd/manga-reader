@@ -116,7 +116,11 @@ public final class ReaderViewModel: ObservableObject {
             filtered = newChapters
         }
 
-        self.chronologicalChapters = filtered.sorted { a, b in
+        self.chronologicalChapters = Self.sortChronologically(filtered)
+    }
+
+    public static func sortChronologically(_ chapters: [Chapter]) -> [Chapter] {
+        return chapters.sorted { a, b in
             let numA = a.chapterNumber.flatMap { Double($0) }
             let numB = b.chapterNumber.flatMap { Double($0) }
             if let numA = numA, let numB = numB {

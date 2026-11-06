@@ -267,4 +267,16 @@ final class MangaBarTests: XCTestCase {
         let resultsNone = db.searchLocalManga(query: "Naruto")
         XCTAssertTrue(resultsNone.isEmpty)
     }
+
+    @MainActor
+    func testPDFExportManagerURLGeneration() {
+        let manager = PDFExportManager.shared
+        let ch1 = Chapter(id: "c1", mangaId: "m1", chapterNumber: "1", title: "Chapter 1")
+        let ch5 = Chapter(id: "c5", mangaId: "m1", chapterNumber: "5.5", title: "Special")
+        let url = manager.generateOutputURL(mangaTitle: "Frieren: Beyond Journey's End / Test!", sortedChapters: [ch1, ch5])
+
+        XCTAssertEqual(url.pathExtension, "pdf")
+        XCTAssertTrue(url.lastPathComponent.contains("Frieren"))
+        XCTAssertTrue(url.lastPathComponent.contains("Ch_1-5_5"))
+    }
 }
